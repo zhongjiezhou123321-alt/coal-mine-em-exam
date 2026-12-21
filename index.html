@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>煤矿机电随机组卷与单题练习系统</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --navy: #1b365d;
+    --accent: #0f4c81;
+    --text: #1f2937;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --single: #c00000;
+    --multi: #0052a3;
+    --fill: #007a3d;
+    --ok-bg: #ecfdf5;
+    --ok-bd: #10b981;
+    --bad-bg: #fef2f2;
+    --bad-bd: #ef4444;
+    --warn-bg: #fffbeb;
+    --warn-bd: #d97706;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--navy);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .topbar-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .brand-badge {
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.16);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab-btn {
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .tab-btn.active { background: #fff; color: var(--navy); font-weight: 700; border-color: #fff; }
+  .tab-btn.wrong-tab.active { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .stat-pill {
+    background: rgba(255,255,255,0.12);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn:hover { filter: brightness(0.94); }
+  .btn-submit { background: #16a34a; color: #fff; }
+  .btn-new { background: #2563eb; color: #fff; }
+  .btn-reset { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  .layout {
+    max-width: 1320px;
+    margin: 16px auto 40px;
+    padding: 0 18px;
+    display: grid;
+    grid-template-columns: 1fr 290px;
+    gap: 18px;
+    align-items: start;
+  }
+  .layout.single-col {
+    max-width: 900px;
+    grid-template-columns: 1fr;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static !important; order: -1; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+
+  /* 单题随机练习筛选条与卡片 */
+  .drill-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .drill-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .drill-filters select {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .drill-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .drill-stats b { font-variant-numeric: tabular-nums; }
+  .drill-card {
+    padding: 22px 24px;
+    border-top: 4px solid var(--accent);
+  }
+  .drill-card.correct { border-top-color: #16a34a; }
+  .drill-card.wrong { border-top-color: #dc2626; }
+  .drill-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .type-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 99px;
+  }
+  .type-badge.single { background: var(--single); }
+  .type-badge.multi { background: var(--multi); }
+  .type-badge.fill { background: var(--fill); }
+  .drill-stem {
+    font-size: 16.5px;
+    line-height: 1.75;
+    margin-bottom: 16px;
+    color: #0f172a;
+  }
+  .drill-actions {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* 题目解析卡片 */
+  .explain-box {
+    margin-top: 12px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+    border-left: 5px solid #dc2626;
+    background: #fff5f5;
+    font-size: 13.2px;
+    line-height: 1.65;
+  }
+  .explain-box.ok-exp {
+    border-color: #a7f3d0;
+    border-left-color: #059669;
+    background: #f0fdf4;
+  }
+  .explain-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #991b1b;
+  }
+  .explain-box.ok-exp .explain-title { color: #065f46; }
+  .explain-rhyme {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px dashed #fca5a5;
+    color: #7c2d12;
+    font-size: 12.5px;
+  }
+  .explain-box.ok-exp .explain-rhyme { border-top-color: #6ee7b7; color: #064e3b; }
+
+  /* 交卷结果面板 */
+  .result-panel { border-top: 4px solid var(--accent); display: none; }
+  .result-panel.show { display: block; }
+  .score-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .score-main { display: flex; align-items: baseline; gap: 10px; }
+  .score-num { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .score-num.pass { color: #059669; }
+  .score-num.mid { color: #d97706; }
+  .score-num.low { color: #dc2626; }
+  .score-tag { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+  .score-tag.pass { background: #d1fae5; color: #065f46; }
+  .score-tag.mid { background: #fef3c7; color: #92400e; }
+  .score-tag.low { background: #fee2e2; color: #991b1b; }
+  .score-breakdown { display: flex; flex-wrap: wrap; gap: 10px; }
+  .mini-stat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 12px;
+    min-width: 100px;
+    text-align: center;
+  }
+  .mini-stat .lbl { font-size: 12px; color: var(--muted); }
+  .mini-stat .val { font-size: 16px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .topic-bar-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 12px;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .topic-bar-card:hover { border-color: var(--accent); background: #eff6ff; }
+  .topic-bar-card.weak { border-color: #fca5a5; background: #fef2f2; }
+  .topic-bar-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+  .bar-track { height: 8px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; }
+
+  .rhyme-card {
+    margin-top: 12px;
+    background: var(--warn-bg);
+    border: 1px solid #fcd34d;
+    border-left: 5px solid var(--warn-bd);
+    border-radius: 8px;
+    padding: 12px 15px;
+  }
+  .rhyme-card h4 { margin: 0 0 6px; color: #9a3412; font-size: 14px; }
+  .rhyme-lines { margin: 0; padding-left: 16px; color: #7c2d12; font-weight: 600; line-height: 1.65; }
+  .rhyme-decode { margin-top: 6px; font-size: 12px; color: #64748b; }
+  .result-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .section-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    margin: 16px 0 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    color: #fff;
+  }
+  .section-hdr.single { background: var(--single); }
+  .section-hdr.multi { background: var(--multi); }
+  .section-hdr.fill { background: var(--fill); }
+
+  .q-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 13px 16px;
+    margin-bottom: 10px;
+    scroll-margin-top: 84px;
+  }
+  .q-card.answered { border-left-color: var(--accent); }
+  .q-card.correct { border-left-color: var(--ok-bd); background: #f0fdf4; }
+  .q-card.wrong { border-left-color: var(--bad-bd); background: #fef2f2; }
+  .q-card.hidden { display: none; }
+  .q-stem { font-size: 14.5px; line-height: 1.65; margin-bottom: 8px; }
+  .q-no { font-weight: 800; color: var(--navy); margin-right: 4px; }
+  .q-topic-pill {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--muted);
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+    font-weight: 500;
+  }
+  .opt-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 7px; }
+  .opt-list.vertical { grid-template-columns: 1fr; }
+  .opt-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 8px 12px;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .opt-item:hover { border-color: var(--accent); background: #f8fafc; }
+  .opt-item.selected { border-color: var(--accent); background: #dbeafe; color: #0f3a66; font-weight: 600; }
+  .q-card.single .opt-item.selected, .drill-card.single .opt-item.selected {
+    border-color: #c00000; background: #fee2e2; color: #7f1d1d;
+  }
+  .opt-item.opt-right { border-color: #16a34a !important; background: #dcfce7 !important; color: #14532d !important; font-weight: 700; }
+  .opt-item.opt-wrong-pick { border-color: #dc2626 !important; background: #fee2e2 !important; color: #7f1d1d !important; text-decoration: line-through; }
+  .opt-badge {
+    min-width: 22px; height: 22px; line-height: 20px; text-align: center;
+    border-radius: 4px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700;
+    background: #f8fafc; color: #475569; flex-shrink: 0;
+  }
+  .opt-item.selected .opt-badge { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .q-card.single .opt-item.selected .opt-badge, .drill-card.single .opt-item.selected .opt-badge { background: #c00000; border-color: #c00000; }
+  .opt-item.opt-right .opt-badge { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; }
+  .opt-item.opt-wrong-pick .opt-badge { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; }
+
+  .blank-input {
+    display: inline-block;
+    min-width: 115px;
+    max-width: 380px;
+    padding: 2px 8px;
+    margin: 0 3px;
+    border: none;
+    border-bottom: 2px solid var(--fill);
+    background: #f0fdf4;
+    color: #064e3b;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    outline: none;
+    border-radius: 3px 3px 0 0;
+  }
+  .blank-input.wide { min-width: 260px; width: 60%; }
+  .blank-input:focus { background: #dcfce7; border-bottom-color: #047857; }
+  .blank-input:disabled { background: #f8fafc; color: #334155; border-bottom-color: #94a3b8; }
+
+  .feedback {
+    margin-top: 9px;
+    padding: 7px 11px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.85);
+    border: 1px dashed #cbd5e1;
+    font-size: 12.8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fb-ans-user { color: #b91c1c; font-weight: 700; }
+  .fb-ans-ok { color: #15803d; font-weight: 700; }
+  .fb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .sidebar { position: sticky; top: 72px; }
+  .sheet-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+  }
+  .sheet-title { font-size: 14px; font-weight: 700; color: var(--navy); margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .filter-row { display: flex; gap: 5px; margin-bottom: 10px; }
+  .filter-btn {
+    flex: 1; font-size: 12px; padding: 4px 6px; border-radius: 5px;
+    border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; font-family: inherit;
+  }
+  .filter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); font-weight: 600; }
+  .sheet-grp-lbl { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 5px; }
+  .sheet-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .sheet-dot {
+    height: 28px; line-height: 26px; text-align: center; font-size: 12px; font-weight: 600;
+    border-radius: 5px; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .sheet-dot.answered { background: #dbeafe; border-color: #2563eb; color: #1e40af; }
+  .sheet-dot.correct { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .sheet-dot.wrong { background: #dc2626; border-color: #dc2626; color: #fff; }
+  .legend-mini {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 8px;
+    border-top: 1px solid #e2e8f0; font-size: 11px; color: var(--muted);
+  }
+  .legend-mini i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
+
+  .empty-state { text-align: center; padding: 46px 20px; color: var(--muted); }
+  .empty-state h3 { color: var(--navy); margin: 0 0 8px; }
+  .history-box { margin-top: 12px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc; display: none; }
+  .history-box.show { display: block; }
+  .history-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .history-table th, .history-table td { border-bottom: 1px solid #e2e8f0; padding: 5px 8px; text-align: left; }
+  .history-table th { color: var(--navy); background: #eff6ff; }
+
+  /* 设备视图切换按钮 */
+  .device-toggle {
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .device-toggle:hover { background: rgba(255,255,255,0.24); }
+
+  /* 移动端抽屉遮罩 & 底部固定操作栏（默认隐藏） */
+  .sheet-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 80;
+  }
+  .sheet-close-btn {
+    display: none;
+    border: 1px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 6px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mobile-bottom-bar {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #cbd5e1;
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.12);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ===== 电脑端专属视图 ===== */
+  body.device-desktop .brand-badge { display: inline-block; }
+
+  /* ===== 手机端专属视图 ===== */
+  body.device-mobile {
+    padding-bottom: 86px;
+    font-size: 15px;
+  }
+  body.device-mobile .topbar-inner {
+    padding: 8px 10px 9px;
+    gap: 7px;
+  }
+  body.device-mobile .brand {
+    font-size: 14.5px;
+    flex: 1;
+    min-width: 0;
+  }
+  body.device-mobile .brand-badge { display: none; }
+  body.device-mobile .tabs {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 0.9fr;
+    gap: 5px;
+  }
+  body.device-mobile .tab-btn {
+    padding: 7px 4px;
+    font-size: 12.5px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.device-mobile .controls {
+    order: 2;
+    gap: 5px;
+  }
+  body.device-mobile #timerPill,
+  body.device-mobile #progPill,
+  body.device-mobile #newRandomBtn,
+  body.device-mobile #resetBtn,
+  body.device-mobile #submitBtn {
+    display: none !important;
+  }
+  body.device-mobile .layout {
+    grid-template-columns: 1fr !important;
+    max-width: 100% !important;
+    margin: 10px auto 24px;
+    padding: 0 10px;
+    gap: 10px;
+  }
+  body.device-mobile .card {
+    padding: 13px 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  body.device-mobile .q-card {
+    padding: 13px 12px;
+    scroll-margin-top: 98px;
+  }
+  body.device-mobile .q-stem { font-size: 15.5px; line-height: 1.65; }
+  body.device-mobile .drill-card { padding: 15px 13px; }
+  body.device-mobile .drill-stem { font-size: 16px; line-height: 1.72; }
+  body.device-mobile .opt-list { grid-template-columns: 1fr !important; gap: 8px; }
+  body.device-mobile .opt-item {
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 15px;
+    align-items: center;
+  }
+  body.device-mobile .opt-badge {
+    min-width: 26px;
+    height: 26px;
+    line-height: 24px;
+    font-size: 13px;
+  }
+  body.device-mobile .blank-input {
+    font-size: 16px; /* 防止 iOS 自动放大 */
+    min-width: 120px;
+    max-width: 100%;
+    padding: 4px 8px;
+    margin: 3px 2px;
+  }
+  body.device-mobile .blank-input.wide { width: 100%; min-width: 100%; }
+  body.device-mobile .section-hdr { font-size: 14px; padding: 9px 12px; }
+  body.device-mobile .score-breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 8px;
+  }
+  body.device-mobile .score-num { font-size: 34px; }
+  body.device-mobile .topic-grid { grid-template-columns: 1fr; }
+  body.device-mobile .drill-filters { width: 100%; }
+  body.device-mobile .drill-filters select { flex: 1; min-width: 120px; font-size: 14px; padding: 7px 8px; }
+  body.device-mobile .drill-stats { width: 100%; justify-content: space-between; font-size: 12.5px; }
+  body.device-mobile .drill-actions { display: none; }
+  body.device-mobile .drill-actions.show-post { display: flex; }
+  body.device-mobile #bottomSubmitWrap { display: none !important; }
+  body.device-mobile .feedback { flex-direction: column; align-items: flex-start; gap: 6px; }
+  body.device-mobile .result-actions .btn { flex: 1 1 46%; text-align: center; padding: 8px 8px; }
+  body.device-mobile .mobile-bottom-bar { display: flex; }
+
+  /* 手机端抽屉式答题卡 */
+  body.device-mobile .sidebar {
+    position: fixed !important;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 90;
+    transform: translateY(110%);
+    transition: transform 0.24s ease-out;
+  }
+  body.device-mobile .sidebar.drawer-open { transform: translateY(0); }
+  body.device-mobile .sheet-backdrop.show { display: block; }
+  body.device-mobile .sheet-card {
+    border-radius: 16px 16px 0 0;
+    max-height: 68vh;
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.22);
+    padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  body.device-mobile .sheet-close-btn { display: inline-block; }
+  body.device-mobile .sheet-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  body.device-mobile .sheet-dot { height: 34px; line-height: 32px; font-size: 13px; }
+  body.device-mobile .mb-sheet-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: var(--navy);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    min-width: 92px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  body.device-mobile .mb-sheet-btn small { font-weight: 500; color: var(--muted); font-size: 10.5px; }
+  body.device-mobile .mb-btn-main {
+    flex: 1;
+    min-height: 42px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  body.device-mobile .mb-btn-sub {
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: var(--navy);
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* 微信兼容：网页内自绘弹窗（替代原生 alert/confirm 及导出复制） */
+  .ui-modal-mask {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(15, 23, 42, 0.52);
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .ui-modal-mask.show { display: flex; }
+  .ui-modal-box {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+  }
+  .ui-modal-hdr {
+    padding: 12px 16px;
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .ui-modal-body {
+    padding: 16px;
+    font-size: 14.5px;
+    color: var(--text);
+    line-height: 1.65;
+  }
+  .ui-modal-textarea {
+    width: 100%;
+    height: 220px;
+    margin-top: 8px;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: vertical;
+    background: #f8fafc;
+    color: #1f2937;
+  }
+  .ui-modal-ftr {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body class="device-desktop">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span>煤矿机电考试与练习系统</span>
+      <span class="brand-badge">341题库 · 微信/电脑通用</span>
+    </div>
+    <nav class="tabs" id="modeTabs">
+      <button class="tab-btn active" data-mode="exam">随机模拟考试（50/25/25）</button>
+      <button class="tab-btn" data-mode="drill">随机题目练习</button>
+      <button class="tab-btn wrong-tab" data-mode="wrong_book">错题本 (<span id="wrongCountBadge">0</span>)</button>
+    </nav>
+    <div class="controls" id="topControls">
+      <button class="device-toggle" id="deviceToggleBtn" title="点击切换手机端/电脑端显示">💻 电脑版</button>
+      <span class="stat-pill" id="timerPill">用时 00:00</span>
+      <span class="stat-pill" id="progPill">已答 0/100</span>
+      <button class="btn btn-new btn-sm" id="newRandomBtn">换一套新卷</button>
+      <button class="btn btn-reset btn-sm" id="resetBtn">清空重答</button>
+      <button class="btn btn-submit btn-sm" id="submitBtn">立即交卷</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout" id="mainLayout">
+  <main>
+    <!-- 交卷结果与查漏补缺面板（考试/错题本模式） -->
+    <section class="card result-panel" id="resultPanel">
+      <div class="score-hero">
+        <div>
+          <div style="font-size:12.5px;color:#64748b;margin-bottom:4px;" id="resultPaperTitle">随机模拟考试 · 测评结果</div>
+          <div class="score-main">
+            <span class="score-num" id="scoreNum">0</span>
+            <span style="font-size:16px;color:#64748b;" id="scoreTotal">/ 100 分</span>
+            <span class="score-tag" id="scoreTag">待评估</span>
+          </div>
+        </div>
+        <div class="score-breakdown" id="scoreBreakdown"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-size:13.5px;font-weight:700;color:#1b365d;">
+          查漏补缺 · 六大专题正确率（点击专题查看速记口诀）
+        </div>
+        <div class="topic-grid" id="topicGrid"></div>
+      </div>
+
+      <div id="rhymeArea"></div>
+
+      <div class="result-actions">
+        <button class="btn btn-primary btn-sm" id="filterWrongBtn">只看本卷错题</button>
+        <button class="btn btn-outline btn-sm" id="practiceWrongBtn">进入错题本重练</button>
+        <button class="btn btn-outline btn-sm" id="exportWrongBtn">导出错题及解析 (.txt)</button>
+        <button class="btn btn-outline btn-sm" id="toggleHistoryBtn">历史成绩记录</button>
+        <button class="btn btn-new btn-sm" id="resultNewExamBtn">再随机组一套新卷</button>
+      </div>
+      <div class="history-box" id="historyBox"></div>
+    </section>
+
+    <!-- 内容渲染区 -->
+    <div id="contentContainer"></div>
+
+    <!-- 底部交卷按钮 -->
+    <div style="text-align:center;margin:24px 0;" id="bottomSubmitWrap">
+      <button class="btn btn-submit" style="padding:11px 36px;font-size:15px;" id="submitBtnBottom">交卷并生成查漏补缺报告</button>
+    </div>
+  </main>
+
+  <!-- 手机端抽屉遮罩 -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+  <!-- 右侧固定答题卡（电脑端）/ 底部滑出抽屉答题卡（手机端） -->
+  <aside class="sidebar" id="sidebarPanel">
+    <div class="sheet-card">
+      <div class="sheet-title">
+        <span>答题卡</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:12px;color:#64748b;" id="sheetSummary">0 / 100</span>
+          <button class="sheet-close-btn" id="sheetCloseBtn">收起</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="unanswered">未答</button>
+        <button class="filter-btn" data-filter="wrong">错题</button>
+      </div>
+      <div id="sheetBody"></div>
+      <div class="legend-mini">
+        <span><i style="background:#fff;border:1px solid #cbd5e1;"></i>未答</span>
+        <span><i style="background:#dbeafe;border:1px solid #2563eb;"></i>已答</span>
+        <span><i style="background:#16a34a;"></i>正确</span>
+        <span><i style="background:#dc2626;"></i>错误</span>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- 手机端底部固定拇指操作栏 -->
+<div class="mobile-bottom-bar" id="mobileBottomBar"></div>
+
+<!-- 微信兼容自绘弹窗 -->
+<div class="ui-modal-mask" id="uiModalMask">
+  <div class="ui-modal-box">
+    <div class="ui-modal-hdr" id="uiModalTitle">提示</div>
+    <div class="ui-modal-body" id="uiModalBody"></div>
+    <div class="ui-modal-ftr" id="uiModalFooter"></div>
+  </div>
+</div>
+
+<script>
+const EXAM_DATA = {"topics":[{"id":1,"short":"供电保护与电气安全","name":"专题一：供电电压、三大保护与电气安全","rhyme_title":"供电保护安全歌","rhyme_lines":["三大保护记心头，过流、漏电、接地留；过流底下分三样，短路、过载、断相凑。","专变专开专电缆，三专供风不中断；风电停风切全电，瓦电超限断动力。","高控短过接欠压，真空开关加过压；低压馈电短过漏，电机闭锁带远控。","停电瓦检验和放，挂地先接大地端；先停后送挂牌护，监护两票保平安。"],"decode":"高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"id":2,"short":"接地挂缆与防爆失爆","name":"专题二：保护接地、电缆敷设与防爆失爆","rhyme_title":"接地挂缆防爆诀","rhyme_lines":["中性点严禁直接地，电阻不过二欧姆；主极零七五厚五毫，水仓主副各一块。","局部零六厚三毫，三台以上就要装；母线五十支二十五，铜线牢固不能晃。","挂缆水平不过三，三十度上用夹卡；立井间距不过六，通信距电零点一。","压风供水缆上走，间隔保持零点三；羊尾鸡爪明接头，两米破口算羊尾。"],"decode":"主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"id":3,"short":"皮带刮板与采掘机械","name":"专题三：带式输送机、刮板机与采掘机械","rhyme_title":"皮带刮板采掘歌","rhyme_lines":["胶带六保滑堆跑、温烟洒，张紧防逆与制动；打滑装在改向筒，忽左忽右张力松。","阻燃抗静不下井，机头机尾二十米；消防砂箱零点二，下风十至十五测烟一。","启机顺序破→转→溜，停机相反莫乱按；刮板弯三缺二限，信号间距不过十五。","采掘内喷二兆帕，掘进外喷四兆帕；倾角十五装防滑，滚筒前后五米禁。"],"decode":"下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"id":4,"short":"提升绞车与轨道运输","name":"专题四：提升机、绞车、矿车与轨道运输","rhyme_title":"提升运输数字谣","rhyme_lines":["小绞滚筒一米二，超三米秒装限速；减速超速百分之十，自动断电闸停住。","罐笼导向靠罐道，锲形连绳防坠护；防坠绳检六个月，物料系数至少五。","断丝超十停升料，三环伸长零点二；矿车碰头一百毫，同向车距一百米。","道岔不低线路轨，斜巷防跑挡截阻；猴车坡限二十八，胶轮两年一大修。"],"decode":"多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"id":5,"short":"硐室通风监控与标准","name":"专题五：硐室标准、通风排水、瓦斯监控与标准化","rhyme_title":"硐室通风监控歌","rhyme_lines":["变电硐室超六米，两端各开一出口；墙距零五机零八，防火门外五米砌。","变电水泵高零五，门口挂非工禁入；备用主扇十分开，反风十分供四十。","地面泵房距井五十，放空超顶三米高；监控停电续两时，无故障满八百时。","完好九十待修五，矿灯百百线一米；单台不完扣零三，试验失格扣零五。"],"decode":"建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"id":6,"short":"电工机械与液压气动","name":"专题六：通用电工、机械与液压气动基础","rhyme_title":"机电液压基础诀","rhyme_lines":["电流继电匝少粗，热继电器保过载；Y接误△温升冒烟，旋转磁场六十f除P。","摇表空摇指无穷，测前断电防触电；笔帽金属手轻触，电度计量是电能。","公差允许加工差，孔小于轴是过盈；平键工作看两侧，齿轮啮合传动准。","气动三件滤减雾，单向止回不反向；油液粘度看摩擦，矿灯十一线一米。"],"decode":"矿用变压器无油枕；锅炉三大附件＝压力表、安全阀、水位计；空压机安全阀≤1.1倍；减速机油面>1/3大齿轮直径。"}],"pool":{"single":[{"uid":"s_1","orig_id":1,"topic_id":4,"stem":"（  ）是在倾斜井巷内安设的能够将运行中断绳或脱钩的车辆阻止住的装置或设施。","options":[["A","跑车防护装置"],["B","防护装置"]],"answer":"A","explain":"正确答案是【A、跑车防护装置】。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"s_2","orig_id":2,"topic_id":4,"stem":"小绞车指的是滚筒直径在(   )m以下的绞车。","options":[["A","1"],["B","1.2"],["C","1.6"],["D","1.8"]],"answer":"B","explain":"正确答案是【B、1.2】。 记忆要点：滚筒直径 1.2m 以下称小绞车；提升速度>3m/s 须装限速保护，减速段超过设定值 10% 须自动断电并实施安全制动。"},{"uid":"s_3","orig_id":3,"topic_id":4,"stem":"同一线路必须使用同一型号钢轨，道岔的钢轨型号不得（  ）线路的钢轨型号。","options":[["A","高于"],["B","低于"],["C","等于"]],"answer":"B","explain":"正确答案是【B、低于】。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"s_4","orig_id":4,"topic_id":3,"stem":"采煤机必须安装内、外喷雾装置。截煤时必须喷雾降尘，内喷雾压力不得小于(　　)。","options":[["A","2MPa"],["B","1.5MPa"],["C","3MPa"]],"answer":"A","explain":"正确答案是【A、2MPa】。 记忆要点：采/掘机内喷雾压力≥2MPa，掘进机外喷雾≥4MPa，喷雾损坏必须停机；乳化液泵站压力 31.5MPa、浓度 3%～5%、配液用水 pH 6～9。"},{"uid":"s_5","orig_id":5,"topic_id":3,"stem":"带式输送机打滑保护装置的安装位置在（  ）。","options":[["A","主滚筒上"],["B","改向滚筒"],["C","任何位置都可以"]],"answer":"B","explain":"正确答案是【B、改向滚筒】。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"s_6","orig_id":6,"topic_id":3,"stem":"皮带机运行时胶带忽左忽右跑偏的原因是（  ）。","options":[["A","接头不正"],["B","下料点不正"],["C","张力不足"]],"answer":"C","explain":"正确答案是【C、张力不足】。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"s_7","orig_id":7,"topic_id":3,"stem":"带式输送机机头、机尾前后（  ）米巷道用不燃性材料支护。","options":[["A","15"],["B","20"],["C","25"]],"answer":"B","explain":"正确答案是【B、20】。 记忆要点：皮带机头/机尾前后 20m 用不燃材料支护、距巷帮≥0.7m、非行人侧≥400mm；消防砂≥0.2m³；驱动滚筒下风侧 10-15m 设烟雾和 CO 传感器；倾角>16°设防护网。"},{"uid":"s_8","orig_id":8,"topic_id":1,"stem":"工作面采用(      )V供电必须制定专门安全措施。","options":[["A","1140"],["B","3300"],["C","6000"]],"answer":"B","explain":"正确答案是【B、3300】。 记忆要点：《煤矿安全规程》规定井下高压不超过 10000V、低压不超过 1140V（常用380/660/1140V）；采区或工作面采用 3300V 供电时必须制定专门安全措施。"},{"uid":"s_9","orig_id":9,"topic_id":3,"stem":"《采煤工作面质量标准化标准》规定：支架与输送机要垂直，偏差应（    ）。","options":[["A","<5°"],["B",">5°"],["C","<15°"]],"answer":"A","explain":"正确答案是【A、<5°】。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"s_10","orig_id":10,"topic_id":4,"stem":"井下巷道轨道运输中，两机车或两列车在同一轨道同一方向行驶时，必须保持不少于（  ）m的距离。","options":[["A","50"],["B","100"],["C","150"]],"answer":"B","explain":"正确答案是【B、100】。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"s_11","orig_id":11,"topic_id":2,"stem":"井下电缆与压风管、供水管在巷道同一侧敷设时，必须敷设在管子上方，并保持（  ）m以上的距离。","options":[["A","0.3"],["B","0.4"],["C","0.5"]],"answer":"A","explain":"正确答案是【A、0.3】。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"s_12","orig_id":12,"topic_id":3,"stem":"在大于（  ）°的倾斜井巷中使用带式输送机，应当设置防护网，并采取防止物料下滑、滚落等的安全措施。","options":[["A","16"],["B","15"],["C","14"],["D","13"]],"answer":"A","explain":"正确答案是【A、16】。 记忆要点：皮带机头/机尾前后 20m 用不燃材料支护、距巷帮≥0.7m、非行人侧≥400mm；消防砂≥0.2m³；驱动滚筒下风侧 10-15m 设烟雾和 CO 传感器；倾角>16°设防护网。"},{"uid":"s_13","orig_id":13,"topic_id":4,"stem":"矿车两端必须装置碰头，每端突出的长度不得小于(  )mm。","options":[["A","30"],["B","50"],["C","100"],["D","120"]],"answer":"C","explain":"正确答案是【C、100】。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"s_14","orig_id":14,"topic_id":6,"stem":"热继电器的主要功能是：(   )。","options":[["A","失压保护"],["B","过载保护"],["C","短路保护"],["D","漏电保护"]],"answer":"B","explain":"正确答案是【B、过载保护】。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"s_15","orig_id":15,"topic_id":6,"stem":"电磁型电流继电器的线圈具有的特点是：(   )。","options":[["A","匝数多，截面积小"],["B","匝数少，截面积大"],["C","匝数少，截面积小"],["D","匝数多，截面积大"]],"answer":"B","explain":"正确答案是【B、匝数少，截面积大】。 记忆要点：热继电器＝过载保护；电流继电器线圈＝匝数少、截面积大；电子保护器过流整定≤额定电流；验电笔手触笔帽金属处；摇表测前断电、空摇 120r/min 指 ∞。"},{"uid":"s_16","orig_id":16,"topic_id":6,"stem":"井下矿用变压器不具备的器件是：(   )。","options":[["A","铁芯"],["B","油枕"],["C","绕组"],["D","外壳"]],"answer":"B","explain":"正确答案是【B、油枕】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_17","orig_id":17,"topic_id":2,"stem":"电缆的耐压试验应采用（    ）电流。","options":[["A","交流"],["B","交直流均可"],["C","直流"]],"answer":"C","explain":"正确答案是【C、直流】。 记忆要点：高压电缆每年做 1 次泄漏和耐压试验，且必须采用直流电流；电缆接头运行温度不得超过 60℃（母线不得超过 70℃）。"},{"uid":"s_18","orig_id":18,"topic_id":2,"stem":"主接地极应在主副水仓各埋设一块，主极地极应用耐腐蚀的钢板制成，其面积不小于（  ）平方米，厚度不小于5毫米。","options":[["A","1"],["B","1.5"],["C","0.75"],["D","1.2"]],"answer":"C","explain":"正确答案是【C、0.75】。 记忆要点：主接地极须在主、副水仓各埋设 1 块，用耐腐蚀钢板制成，面积≥0.75m²、厚度≥5mm。"},{"uid":"s_19","orig_id":19,"topic_id":6,"stem":"电磁启动器中电子保护器过流整定值（  ）电机的额定电流。","options":[["A","大于"],["B","等于"],["C","小于等于"],["D","小于"]],"answer":"C","explain":"正确答案是【C、小于等于】。 记忆要点：供电系统对继电保护有“四性”要求（快速性、选择性、灵敏性、可靠性）；整定包括动作电流和动作时间两项。"},{"uid":"s_20","orig_id":20,"topic_id":2,"stem":"隔爆外壳凸凹深度超过（  ）mm者为失爆。","options":[["A","3"],["B","4"],["C","5"],["D","6"]],"answer":"C","explain":"正确答案是【C、5】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_21","orig_id":21,"topic_id":4,"stem":"多绳摩擦提升，钢丝绳数一般采用（  ）根。","options":[["A","四或五"],["B","四或六"],["C","五或六"]],"answer":"B","explain":"正确答案是【B、四或六】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_22","orig_id":22,"topic_id":3,"stem":"刮板输送机的型号SGB—630/150C中的630表示（ ）。","options":[["A","中部宽度"],["B","电机功率"],["C","溜槽长度"]],"answer":"A","explain":"正确答案是【A、中部宽度】。 记忆要点：SGB-630/150C 中 630 为中部槽宽；启机顺序“破碎机→转载机→工溜”（停机相反）；刮板弯曲≤3%、缺少≤2%；信号间距≤15m；推移滞后采煤机 15-20m、弯曲度<18°。"},{"uid":"s_23","orig_id":23,"topic_id":6,"stem":"保证零部件互换性允许加工的误差称为（  ）。","options":[["A","配合"],["B","公差"],["C","形位公差"]],"answer":"B","explain":"正确答案是【B、公差】。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"s_24","orig_id":24,"topic_id":5,"stem":"通风机产生的全压包括静压和动压两部分；（ ）所占比例越大，这台通风机克服网路阻力的能力就越大。","options":[["A","静压"],["B","动压"],["C","负压"]],"answer":"A","explain":"正确答案是【A、静压】。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"s_25","orig_id":25,"topic_id":5,"stem":"便携式甲烷检测报警仪在仪器维修室调校，每（ ）天至少1次。","options":[["A","7"],["B","15"],["C","30"]],"answer":"B","explain":"正确答案是【B、15】。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"s_26","orig_id":26,"topic_id":6,"stem":"气动系统中将压缩空气的压力转换成机械能，从而实现所要求运动的驱动元件，称为（   ）。","options":[["A","动力元件"],["B","控制元件"],["C","执行元件"],["D","辅助元件"]],"answer":"C","explain":"正确答案是【C、执行元件】。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"s_27","orig_id":27,"topic_id":6,"stem":"（     ）只允许气流沿一个方向流动而不能反向流动。","options":[["A","双压阀"],["B","溢流阀"],["C","梭阀"],["D","单向阀"]],"answer":"D","explain":"正确答案是【D、单向阀】。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"s_28","orig_id":28,"topic_id":6,"stem":"使用低压验电笔时，下列做法正确的是(  )。","options":[["A","用手接触笔尖"],["B","用手接触笔帽金属处"],["C","手不接触任何金属"],["D","手接触任何金属均可"]],"answer":"B","explain":"正确答案是【B、用手接触笔帽金属处】。 记忆要点：热继电器＝过载保护；电流继电器线圈＝匝数少、截面积大；电子保护器过流整定≤额定电流；验电笔手触笔帽金属处；摇表测前断电、空摇 120r/min 指 ∞。"},{"uid":"s_29","orig_id":29,"topic_id":6,"stem":"金属导体的电阻R=U/I，因此可以说（  ）。","options":[["A","导体的电阻与它两端的电压成正比"],["B","导体的电阻与通过它的电流成反比"],["C","电流强度与这段导体的电阻成反比"]],"answer":"C","explain":"正确答案是【C、电流强度与这段导体的电阻成反比】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_30","orig_id":30,"topic_id":2,"stem":"隔爆外壳能防爆的原因是其具有(   )。","options":[["A","隔爆性和耐爆性"],["B","隔爆性"],["C","耐爆性"],["D","内部不会起爆"]],"answer":"A","explain":"正确答案是【A、隔爆性和耐爆性】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_31","orig_id":31,"topic_id":6,"stem":"井下矿用变压器不具备的器件是(   )。","options":[["A","铁芯"],["B","油枕"],["C","绕组"],["D","外壳"]],"answer":"B","explain":"正确答案是【B、油枕】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_32","orig_id":32,"topic_id":6,"stem":"三相异步电动机旋转磁场的转速为(   )。","options":[["A","60f/P"],["B","2πf/P"],["C","60f/2πP"],["D","60P/f"]],"answer":"A","explain":"正确答案是【A、60f/P】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_33","orig_id":33,"topic_id":6,"stem":"当Y形接法的电动机接成三角形工作，则电动机将会出现（    ）。","options":[["A","电源接通后电动机无法启动"],["B","电动机正常起动"],["C","电动机温升高或冒烟"],["D","电动机有缺相"]],"answer":"C","explain":"正确答案是【C、电动机温升高或冒烟】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_34","orig_id":34,"topic_id":2,"stem":"在井下对于控制、监测，通讯等弱电气设备，应优先考虑采用（    ）。","options":[["A","矿用增安型"],["B","本质安全型"],["C","防爆充油型"],["D","防爆正压型"]],"answer":"B","explain":"正确答案是【B、本质安全型】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_35","orig_id":35,"topic_id":1,"stem":"漏电闭锁装置是用以对（    ）的供电干线或分支线的对地绝缘状态进行监视。","options":[["A","已送电"],["B","未送电"],["C","任何情况"],["D","正在送电"]],"answer":"B","explain":"正确答案是【B、未送电】。 记忆要点：漏电闭锁用于监视“未送电”干线或分支线的对地绝缘状态；我国规定漏电闭锁值是漏电动作跳闸值的 2 倍。"},{"uid":"s_36","orig_id":36,"topic_id":6,"stem":"保证零部件互换性允许加工的误差称为（  ）。","options":[["A","配合"],["B","公差"],["C","形位公差"]],"answer":"B","explain":"正确答案是【B、公差】。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"s_37","orig_id":37,"topic_id":4,"stem":"（ ）是提升容器的导向装置。","options":[["A","罐道"],["B","连接装置"],["C","防坠器"]],"answer":"A","explain":"正确答案是【A、罐道】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_38","orig_id":38,"topic_id":6,"stem":"螺钉头上的数字代表螺钉的（  ）。","options":[["A","规格"],["B","性能等级"],["C","尺寸"]],"answer":"B","explain":"正确答案是【B、性能等级】。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"s_39","orig_id":39,"topic_id":6,"stem":"平键的工作面指的是（  ）。","options":[["A","上表面"],["B","下表面"],["C","两侧面"]],"answer":"C","explain":"正确答案是【C、两侧面】。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"s_40","orig_id":40,"topic_id":1,"stem":"在确定井下低压电网漏电保护动作值时，考虑人员最大触电电流为（   ）。","options":[["A","20mA"],["B","30mA"],["C","35mA"],["D","40mA"]],"answer":"B","explain":"正确答案是【B、30mA】。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"s_41","orig_id":41,"topic_id":6,"stem":"关于绝缘体的说法中错误的是(   )。","options":[["A","绝缘体永远不会导电"],["B","绝缘体的电阻率很大"],["C","云母的绝缘性能比空气好"],["D","绝缘体也可能被击穿"]],"answer":"A","explain":"正确答案是【A、绝缘体永远不会导电】。 专题要点：矿用变压器无油枕；锅炉三大附件＝压力表、安全阀、水位计；空压机安全阀≤1.1倍；减速机油面>1/3大齿轮直径。"},{"uid":"s_42","orig_id":42,"topic_id":6,"stem":"在用兆欧表测试前必须（     ）。","options":[["A","使设备带电，测试才准确"],["B","切断被测试设备的电源"],["C","与其它仪表配合进行测量"]],"answer":"B","explain":"正确答案是【B、切断被测试设备的电源】。 记忆要点：热继电器＝过载保护；电流继电器线圈＝匝数少、截面积大；电子保护器过流整定≤额定电流；验电笔手触笔帽金属处；摇表测前断电、空摇 120r/min 指 ∞。"},{"uid":"s_43","orig_id":43,"topic_id":1,"stem":"装设接地线时应（     ）。","options":[["A","先装中相，再装边相"],["B","先装导体端"],["C","先装接地端"]],"answer":"C","explain":"正确答案是【C、先装接地端】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_44","orig_id":44,"topic_id":6,"stem":"当电动机切断电源后，依靠外加制动闸作用于电动机轴上，使电动机迅速停转，这种制动方式叫（　　　）。","options":[["A","机械制动"],["B","能耗制动"],["C","反接制动"]],"answer":"A","explain":"正确答案是【A、机械制动】。 专题要点：矿用变压器无油枕；锅炉三大附件＝压力表、安全阀、水位计；空压机安全阀≤1.1倍；减速机油面>1/3大齿轮直径。"},{"uid":"s_45","orig_id":45,"topic_id":6,"stem":"在摇表未接通被测电阻之前，摇动手柄使发电机达到120r/min的额定转速，观察指针应该指在标度尺“（    ）”的位置。","options":[["A","0"],["B","∞"],["C","中间"]],"answer":"B","explain":"正确答案是【B、∞】。 记忆要点：热继电器＝过载保护；电流继电器线圈＝匝数少、截面积大；电子保护器过流整定≤额定电流；验电笔手触笔帽金属处；摇表测前断电、空摇 120r/min 指 ∞。"},{"uid":"s_46","orig_id":46,"topic_id":2,"stem":"电缆连接时，密封圈的宽度应不小于或等于（    ）的0．7倍，但必须大于10 mm。","options":[["A","电缆芯线外径"],["B","电缆护套外径"],["C","进线口内径"],["D","金属圈外径"]],"answer":"B","explain":"正确答案是【B、电缆护套外径】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_47","orig_id":47,"topic_id":2,"stem":"电气设备的防护等级是指（    ）。","options":[["A","绝缘等级"],["B","防爆等级"],["C","外壳防水和防外物的等级"],["D","外壳表面温度允许等级"]],"answer":"C","explain":"正确答案是【C、外壳防水和防外物的等级】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_48","orig_id":48,"topic_id":5,"stem":"硐室入口处必须悬挂( )警示牌。","options":[["A","非工作人员禁止入内"],["B","闲人免进"],["C","有电危险"],["D","什么都不挂"]],"answer":"A","explain":"正确答案是【A、非工作人员禁止入内】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_49","orig_id":49,"topic_id":5,"stem":"机电设备硐室从硐室出口防火铁门起（ ）内巷道，应当砌碹或用其他不燃性材料支护。","options":[["A","1m"],["B","3m"],["C","5m"],["D","7m"]],"answer":"C","explain":"正确答案是【C、5m】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_50","orig_id":50,"topic_id":2,"stem":"接地网上任一保护接地点的接地电阻值不得超过（   ）欧姆。","options":[["A","1"],["B","2"],["C","3"],["D","4"]],"answer":"B","explain":"正确答案是【B、2】。 记忆要点：硬数字：井下总接地网任一保护接地点接地电阻不得超过 2Ω（任一组主接地极断开时亦然）；手持移动电气设备不超过 1Ω。"},{"uid":"s_51","orig_id":51,"topic_id":5,"stem":"井口附近（    ）米内不得有烟火。","options":[["A","10"],["B","20"],["C","30"],["D","50"]],"answer":"B","explain":"正确答案是【B、20】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_52","orig_id":52,"topic_id":5,"stem":"井下中央变电所和主要排水泵房的地面标高，应当分别比其出口与井底车场或者大巷连接处的底板标高高出（  ）m。","options":[["A","0.1m"],["B","0.2m"],["C","0.5m"],["D","0.7m"]],"answer":"C","explain":"正确答案是【C、0.5m】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_53","orig_id":53,"topic_id":3,"stem":"胶带输送机使用的阻燃胶带，有防滑、堆煤、防跑偏、温度、(    )保护。","options":[["A","超温"],["B","烟雾"],["C","护拦"]],"answer":"B","explain":"正确答案是【B、烟雾】。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"s_54","orig_id":54,"topic_id":3,"stem":"胶带输送机机头、机尾要设消防砂箱，砂子体积不少于（    ）立方米。","options":[["A","0.2"],["B","0.1"],["C","0.3"],["D","0.4"]],"answer":"A","explain":"正确答案是【A、0.2】。 记忆要点：皮带机头/机尾前后 20m 用不燃材料支护、距巷帮≥0.7m、非行人侧≥400mm；消防砂≥0.2m³；驱动滚筒下风侧 10-15m 设烟雾和 CO 传感器；倾角>16°设防护网。"},{"uid":"s_55","orig_id":55,"topic_id":3,"stem":"采煤工作面刮板输送机必须安设能发出停止和启动信号装置，发出信号点的间距不得超过（     ）米。","options":[["A","15"],["B","16"],["C","18"],["D","7"]],"answer":"A","explain":"正确答案是【A、15】。 记忆要点：皮带机头/机尾前后 20m 用不燃材料支护、距巷帮≥0.7m、非行人侧≥400mm；消防砂≥0.2m³；驱动滚筒下风侧 10-15m 设烟雾和 CO 传感器；倾角>16°设防护网。"},{"uid":"s_56","orig_id":56,"topic_id":2,"stem":"电气设备的额定电压为660V时，其电气间隙应大于(  )。","options":[["A","4mm"],["B","6mm"],["C","8mm"],["D","10mm"]],"answer":"D","explain":"正确答案是【D、10mm】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_57","orig_id":57,"topic_id":2,"stem":"电气设备的防护等级是指（    ）。","options":[["A","绝缘等级"],["B","防爆等级"],["C","外壳防水和防外物的等级"],["D","外壳表面温度允许等级"]],"answer":"C","explain":"正确答案是【C、外壳防水和防外物的等级】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_58","orig_id":58,"topic_id":2,"stem":"高压电缆的泄漏和耐压试验，（ ）应进行一次。","options":[["A","每月"],["B","每季"],["C","半年"],["D","每年"]],"answer":"D","explain":"正确答案是【D、每年】。 记忆要点：高压电缆每年做 1 次泄漏和耐压试验，且必须采用直流电流；电缆接头运行温度不得超过 60℃（母线不得超过 70℃）。"},{"uid":"s_59","orig_id":59,"topic_id":1,"stem":"使用局部通风机供风的地点必须实行（  ）,保证停风后切断停风区内全部非本质安全型电气设备的电源。","options":[["A","瓦斯电闭锁"],["B","风电闭锁"],["C","故障闭锁"]],"answer":"B","explain":"正确答案是【B、风电闭锁】。 记忆要点：停风时风电闭锁切断全部非本质安全型电源；瓦斯超限时瓦斯电闭锁切断掘进工作面动力电源；控制执行时间不大于 2s。"},{"uid":"s_60","orig_id":60,"topic_id":2,"stem":"在巷道内，通信电缆与电力电缆挂在井巷的同侧时，应敷设在距电力电缆（   ）m以外的地方。","options":[["A","0.1"],["B","0.2"],["C","0.3"],["D","0.5"]],"answer":"A","explain":"正确答案是【A、0.1】。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"s_61","orig_id":61,"topic_id":4,"stem":"升降人员的钢丝绳，自悬挂之日起每隔（    ）检验一次。","options":[["A","6个月"],["B","12个月"],["C","3个月"],["D","不定期"]],"answer":"A","explain":"正确答案是【A、6个月】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_62","orig_id":62,"topic_id":5,"stem":"排水系统中，矿井及下山采区主排水系统能力应满足（  ）安全生产需要。","options":[["A","矿井"],["B","采区"],["C","矿井和采区"],["D","全矿所有区域"]],"answer":"C","explain":"正确答案是【C、矿井和采区】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_63","orig_id":63,"topic_id":5,"stem":"抽采瓦斯系统中，防回火、防回气、防爆炸以及泄爆、抑爆装置应符合（  ）规定。","options":[["A","《煤矿安全规程》"],["B","瓦斯抽采操作规程"],["C","设备厂家要求"],["D","地方瓦斯治理规定"]],"answer":"A","explain":"正确答案是【A、《煤矿安全规程》】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_64","orig_id":64,"topic_id":1,"stem":"地面供电系统中，矿井应实现（  ）供电。","options":[["A","单回路"],["B","双回路"],["C","多回路"],["D","环形"]],"answer":"B","explain":"正确答案是【B、双回路】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_65","orig_id":65,"topic_id":1,"stem":"井下供配电网络中，各水平中央变电所、采区变电所等供电线路应符合（  ）规定。","options":[["A","《煤矿安全规程》"],["B","供电设计规范"],["C","电气设备安装标准"],["D","企业安全标准"]],"answer":"A","explain":"正确答案是【A、《煤矿安全规程》】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_66","orig_id":66,"topic_id":5,"stem":"井下电缆、防爆电气设备及小型电器出现（  ）情况不得分。","options":[["A","轻微破损"],["B","老化"],["C","失爆"],["D","标识不清"]],"answer":"C","explain":"正确答案是【C、失爆】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_67","orig_id":67,"topic_id":1,"stem":"掘进工作面“三专两闭锁”中“三专”是指（  ）。","options":[["A","专用变压器、专用开关、专用电缆"],["B","专用设备、专用线路、专用保护"],["C","专业人员、专用工具、专用材料"],["D","专用变电所、专用配电室、专用配电箱"]],"answer":"A","explain":"正确答案是【A、专用变压器、专用开关、专用电缆】。 记忆要点：局部通风机“三专”是指专用变压器、专用开关、专用电缆（不含“专用风机”），确保局扇独立可靠供电。"},{"uid":"s_68","orig_id":68,"topic_id":1,"stem":"采煤工作面甲烷电闭锁设置应（  ）。","options":[["A","齐全、灵敏可靠"],["B","有部分设置即可"],["C","可根据情况选择设置"],["D","仅在高瓦斯区域设置"]],"answer":"A","explain":"正确答案是【A、齐全、灵敏可靠】。 记忆要点：停风时风电闭锁切断全部非本质安全型电源；瓦斯超限时瓦斯电闭锁切断掘进工作面动力电源；控制执行时间不大于 2s。"},{"uid":"s_69","orig_id":69,"topic_id":1,"stem":"井下照明和信号的配电装置综合保护功能应（  ）。","options":[["A","齐全、可靠"],["B","有基本保护功能"],["C","可简化设置"],["D","根据照明亮度调整"]],"answer":"A","explain":"正确答案是【A、齐全、可靠】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_70","orig_id":70,"topic_id":5,"stem":"文明生产中，井下移动电气设备应（  ）。","options":[["A","随意放置"],["B","上架"],["C","放在干燥处"],["D","靠近通风设备"]],"answer":"B","explain":"正确答案是【B、上架】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_71","orig_id":71,"topic_id":5,"stem":"机房硐室、机道和电缆沟内外应（  ）。","options":[["A","保持一定卫生即可"],["B","卫生清洁，无积水、油垢、杂物"],["C","定期清理"],["D","有专人打扫"]],"answer":"B","explain":"正确答案是【B、卫生清洁，无积水、油垢、杂物】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_72","orig_id":72,"topic_id":5,"stem":"按规定进行防坠器试验、电气试验等测试和试验，不符合要求 1 处扣（  ）分。","options":[["A","0.2"],["B","0.5"],["C","1"],["D","2"]],"answer":"B","explain":"正确答案是【B、0.5】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_73","orig_id":73,"topic_id":5,"stem":"防爆设备有防爆合格证，无防爆合格证（  ）。","options":[["A","扣 0.5 分"],["B","不得分"],["C","警告处理"],["D","限期整改"]],"answer":"B","explain":"正确答案是【B、不得分】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_74","orig_id":74,"topic_id":5,"stem":"小型电器设备完好，1 台不完好扣（  ）分。","options":[["A","0.3"],["B","0.5"],["C","1"],["D","2"]],"answer":"A","explain":"正确答案是【A、0.3】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_75","orig_id":75,"topic_id":5,"stem":"矿灯使用双光源矿灯，在用矿灯完好率应达到（  ）。","options":[["A","90%"],["B","95%"],["C","100%"],["D","98%"]],"answer":"C","explain":"正确答案是【C、100%】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_76","orig_id":76,"topic_id":5,"stem":"抽采瓦斯泵站放空管的高度要超过泵房房顶（  ）m。","options":[["A","1"],["B","2"],["C","3"],["D","4"]],"answer":"C","explain":"正确答案是【C、3】。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"s_77","orig_id":77,"topic_id":3,"stem":"带式输送机（  ）作用在输送带上的拉力过大，是断带原因之一。","options":[["A","跑偏装置"],["B","急停装置"],["C","张紧装置"]],"answer":"C","explain":"正确答案是【C、张紧装置】。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"s_78","orig_id":78,"topic_id":5,"stem":"地面泵房要用不燃性材料建筑，有防雷电装置。距进风井口和主要建筑物不得小于(  )，并用栅栏或围墙保护。","options":[["A","20m"],["B","30m"],["C","40m"],["D","50m"]],"answer":"D","explain":"正确答案是【D、50m】。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"s_79","orig_id":79,"topic_id":1,"stem":"地面变电所的高压馈电线上，要具备有选择性的( )接地保护。","options":[["A","单相"],["B","两相"],["C","三相"],["D","四相"]],"answer":"A","explain":"正确答案是【A、单相】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_80","orig_id":80,"topic_id":2,"stem":"电缆悬挂点间距，在立井井筒内不得超过（  ）m。","options":[["A","3"],["B","4"],["C","5"],["D","6"]],"answer":"D","explain":"正确答案是【D、6】。 记忆要点：水平或倾角<30°巷道用吊钩悬挂，间距≤3m；立井或倾角≥30°井巷用夹子、卡箍敷设，间距≤6m。"},{"uid":"s_81","orig_id":81,"topic_id":5,"stem":"反风时，主通风机供风量不小于正常风量的（  ）%。","options":[["A","40%"],["B","50%"],["C","60%"],["D","70%"]],"answer":"A","explain":"正确答案是【A、40%】。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"s_82","orig_id":82,"topic_id":2,"stem":"防爆面螺纹最少啮合扣数应为（ ）。","options":[["A","3"],["B","4"],["C","5"],["D","6"]],"answer":"D","explain":"正确答案是【D、6】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_83","orig_id":83,"topic_id":3,"stem":"工作面倾角在（  ）以上时，必须有可靠的防滑装置。","options":[["A","12°"],["B","15°"],["C","18°"],["D","25°"]],"answer":"B","explain":"正确答案是【B、15°】。 记忆要点：工作面倾角≥15°须装可靠防滑装置；采煤机运行前后 5m 严禁人；换截齿及滚筒上下 3m 有人须护帮护顶、断电、开隔离开关离合器并闭锁刮板机；掘进机开机/退机/调机前须报警。"},{"uid":"s_84","orig_id":84,"topic_id":4,"stem":"固定抱索器架空乘人装置最大运行坡度（  ）度。","options":[["A","15"],["B","20"],["C","25"],["D","28"]],"answer":"D","explain":"正确答案是【D、28】。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"s_85","orig_id":85,"topic_id":5,"stem":"建设矿井进入（  ）期工程前，未按照设计建成永久排水系统，属重大事故隐患。","options":[["A","一"],["B","二"],["C","三"]],"answer":"C","explain":"正确答案是【C、三】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_86","orig_id":86,"topic_id":1,"stem":"进入（  ）期工程的高瓦斯、煤与瓦斯突出、水文地质类型为复杂和极复杂的建设矿井未形成两回路供电的，属重大事故隐患。","options":[["A","一"],["B","二"],["C","三"]],"answer":"B","explain":"正确答案是【B、二】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_88","orig_id":88,"topic_id":1,"stem":"井下各水平中央变(配)电所供电线路不少于(   )回路，当任一回路停止供电时，其余回路能承担全部用电负荷。","options":[["A","单"],["B","两"],["C","三"],["D","四"]],"answer":"B","explain":"正确答案是【B、两】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_89","orig_id":89,"topic_id":3,"stem":"煤机上装有能停止工作面（  ）运行的闭锁装置。","options":[["A","带工输送机"],["B","刮板输送机"],["C","转载机"],["D","破碎机"]],"answer":"B","explain":"正确答案是【B、刮板输送机】。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"s_90","orig_id":90,"topic_id":1,"stem":"煤矿井下，非专职人员或非值班电气人员（  ）擅自操作电气设备。","options":[["A","严禁"],["B","不应"],["C","不得"],["D","不能"]],"answer":"A","explain":"正确答案是【A、严禁】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_91","orig_id":91,"topic_id":3,"stem":"倾斜井巷中使用的带式输送机，上运时，必须装设（  ）和制动装置。","options":[["A","防超速装置"],["B","逆转装置"],["C","防滑装置"],["D","防逆转装置"]],"answer":"D","explain":"正确答案是【D、防逆转装置】。 记忆要点：井下胶带须满足阻燃和抗静电性能；常规保护含防滑、堆煤、跑偏、防撕裂、温度、烟雾、洒水、张紧力下降、急停、过载，倾斜上运还须设防逆转和制动装置。"},{"uid":"s_92","orig_id":92,"topic_id":5,"stem":"生产矿井必须安装2套等能力的主要通风机装置，备用通风机必须能在（  ）min内开动。","options":[["A","10"],["B","15"],["C","20"],["D","30"]],"answer":"A","explain":"正确答案是【A、10】。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"s_93","orig_id":93,"topic_id":5,"stem":"生产矿井主要通风机必须装有反风设施，并能在10min内改变巷道中的风流方向；风流方向改变后，主要通风机的供给风量不应小于正常供风量的（  ）%。","options":[["A","30"],["B","40"],["C","50"],["D","60"]],"answer":"B","explain":"正确答案是【B、40】。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"s_94","orig_id":94,"topic_id":3,"stem":"使用掘进机、掘锚一体机、连续采煤机在开机、退机、（  ），必须发出报警信号。","options":[["A","启机时"],["B","调机时"],["C","调机"],["D","调机前"]],"answer":"D","explain":"正确答案是【D、调机前】。 记忆要点：工作面倾角≥15°须装可靠防滑装置；采煤机运行前后 5m 严禁人；换截齿及滚筒上下 3m 有人须护帮护顶、断电、开隔离开关离合器并闭锁刮板机；掘进机开机/退机/调机前须报警。"},{"uid":"s_95","orig_id":95,"topic_id":4,"stem":"使用立井罐笼防坠器应当每（  ）个月进行1次不脱钩试验。","options":[["A","1"],["B","3"],["C","6"],["D","12"]],"answer":"C","explain":"正确答案是【C、6】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_96","orig_id":96,"topic_id":4,"stem":"使用中的三环链在遭受拉力伸长量（  ）时，必须更换。","options":[["A","0.1%"],["B","0.2%"],["C","0.5%"],["D","1%"]],"answer":"B","explain":"正确答案是【B、0.2%】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_97","orig_id":97,"topic_id":4,"stem":"提升机必须装设可靠（  ）的提升容器有专为升降人员的单绳提升罐笼、升降人员和物料的单绳提升罐笼、带乘人间的单绳提升箕斗。","options":[["A","防跑车装置"],["B","防坠器"],["C","逆止器"],["D","阻车器"]],"answer":"B","explain":"正确答案是【B、防坠器】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_98","orig_id":98,"topic_id":4,"stem":"提升机限速保护规定，当减速段速度超过设定值的（  ）时，必须能自动断电，且使制动器实施安全制动。","options":[["A","15%"],["B","10%"],["C","12%"],["D","20%"]],"answer":"B","explain":"正确答案是【B、10%】。 记忆要点：滚筒直径 1.2m 以下称小绞车；提升速度>3m/s 须装限速保护，减速段超过设定值 10% 须自动断电并实施安全制动。"},{"uid":"s_99","orig_id":99,"topic_id":4,"stem":"提升速度超过（     ）的提升绞车必须装设限速保护装置。","options":[["A","2m/s"],["B","3m/s"],["C","4m/s"],["D","5m/s"]],"answer":"B","explain":"正确答案是【B、3m/s】。 记忆要点：滚筒直径 1.2m 以下称小绞车；提升速度>3m/s 须装限速保护，减速段超过设定值 10% 须自动断电并实施安全制动。"},{"uid":"s_100","orig_id":100,"topic_id":4,"stem":"无轨胶轮车的防爆柴油机每（  ）年至少1次大修。","options":[["A","1"],["B","2"],["C","2.5"],["D","3"]],"answer":"B","explain":"正确答案是【B、2】。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"s_101","orig_id":101,"topic_id":5,"stem":"井下机电设备硐室内，各种(   )之间应留出0.8 m以上的距离。","options":[["A","照明设备"],["B","设备与墙壁"],["C","设备相互"]],"answer":"C","explain":"正确答案是【C、设备相互】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_102","orig_id":102,"topic_id":1,"stem":"《煤矿安全规程》规定(   )kW及以上的电动机应采用真空电磁启动器控制。","options":[["A","55"],["B","40"],["C","25"],["D","11"]],"answer":"B","explain":"正确答案是【B、40】。 记忆要点：《煤矿安全规程》硬规定：40kW 及以上的电动机必须采用真空电磁启动器控制。（注：原题干括号内已自带答案“B”，此处已统一替换为选项数值）"},{"uid":"s_103","orig_id":103,"topic_id":2,"stem":"接地网上任一保护接地点的接地电阻值不得超过(   )。","options":[["A","1Ω"],["B","2Ω"],["C","3Ω"]],"answer":"B","explain":"正确答案是【B、2Ω】。 记忆要点：硬数字：井下总接地网任一保护接地点接地电阻不得超过 2Ω（任一组主接地极断开时亦然）；手持移动电气设备不超过 1Ω。"},{"uid":"s_104","orig_id":104,"topic_id":1,"stem":"过电流是指流过电气设备和电缆的电流(   )额定值。","options":[["A","小于"],["B","等于"],["C","超过"]],"answer":"C","explain":"正确答案是【C、超过】。 记忆要点：凡流过电气设备和电缆的电流超过额定值都叫过电流，主要包括短路、过负荷和断相三种故障。"},{"uid":"s_105","orig_id":105,"topic_id":6,"stem":"检查电缆绝缘状态，对于1000 V 以下电缆用500 V或(   )兆欧表测量。","options":[["A","1000V"],["B","2500V"],["C","1000V以上"]],"answer":"A","explain":"正确答案是【A、1000V】。 记忆要点：热继电器＝过载保护；电流继电器线圈＝匝数少、截面积大；电子保护器过流整定≤额定电流；验电笔手触笔帽金属处；摇表测前断电、空摇 120r/min 指 ∞。"},{"uid":"s_106","orig_id":106,"topic_id":3,"stem":"带式输送机在松闸状态下，闸瓦间隙不大于(   )；制动时闸瓦与闸轮紧密接触，有效接触面积不得小于60%，制动可靠。","options":[["A","1mm"],["B","2mm"],["C","3mm"]],"answer":"B","explain":"正确答案是【B、2mm】。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"s_107","orig_id":107,"topic_id":1,"stem":"井下配电网路校验保护装置的可靠动作系数采用(   )。","options":[["A","最大三相短路电流"],["B","最小两相短路电流"],["C","长时负荷电流"]],"answer":"B","explain":"正确答案是【B、最小两相短路电流】。 记忆要点：井下变压器中性点不直接接地，故无“单相短路”，短路故障有两相短路、三相短路和异相两点接地短路；特征为电流突增、电压下降，校验保护动作系数采用最小两相短路电流。"},{"uid":"s_108","orig_id":108,"topic_id":2,"stem":"(   )应用耐腐蚀的钢板制成，其面积不得小于0.75m2，厚度不得小于5mm。","options":[["A","辅助接地极"],["B","局部接地极"],["C","主接地极"]],"answer":"C","explain":"正确答案是【C、主接地极】。 记忆要点：主接地极须在主、副水仓各埋设 1 块，用耐腐蚀钢板制成，面积≥0.75m²、厚度≥5mm。"},{"uid":"s_109","orig_id":109,"topic_id":2,"stem":"设置在水沟中的(   )接地极应用面积不小于0.6m2、厚度不小于3 mm的钢板制成。","options":[["A","辅助"],["B","主"],["C","局部"]],"answer":"C","explain":"正确答案是【C、局部】。 记忆要点：低压配电点或装有 3 台及以上电气设备的地点（及高压电缆接线盒、采区变电所、移变）须装设局部接地极；水沟内钢板面积≥0.6m²、厚度≥3mm。"},{"uid":"s_110","orig_id":110,"topic_id":2,"stem":"电气设备的外壳与接地母线或局部接地极的连接，电缆连接装置两头的铠装、铅皮的连接，应采用截面不小于25mm2的(   )。","options":[["A","镀锌铁线"],["B","铜线"],["C","扁钢"]],"answer":"B","explain":"正确答案是【B、铜线】。 记忆要点：低压配电点或装有 3 台及以上电气设备的地点（及高压电缆接线盒、采区变电所、移变）须装设局部接地极；水沟内钢板面积≥0.6m²、厚度≥3mm。"},{"uid":"s_111","orig_id":111,"topic_id":5,"stem":"井下机电设备硐室内，各种(   )之间应留出0.8m以上的距离。","options":[["A","照明设备"],["B","设备与墙壁"],["C","设备相互"]],"answer":"C","explain":"正确答案是【C、设备相互】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_112","orig_id":112,"topic_id":6,"stem":"主芯线截面为35 mm2的矿用橡套铜芯电缆，长时允许负荷电流为(   )。","options":[["A","138A"],["B","113A"],["C","173A"],["D","85A"]],"answer":"A","explain":"正确答案是【A、138A】。 专题要点：矿用变压器无油枕；锅炉三大附件＝压力表、安全阀、水位计；空压机安全阀≤1.1倍；减速机油面>1/3大齿轮直径。"},{"uid":"s_113","orig_id":113,"topic_id":1,"stem":"过负荷是指电气设备的实际电流值超过了该电气设备的(   )值，并超过允许过负荷时间。","options":[["A","启动电流"],["B","额定电流"],["C","最高电流"]],"answer":"B","explain":"正确答案是【B、额定电流】。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"s_114","orig_id":114,"topic_id":1,"stem":"瓦斯电闭锁是当瓦斯超限时，切断(   )电源并闭锁。","options":[["A","风机"],["B","掘进工作面动力"],["C","所有"]],"answer":"B","explain":"正确答案是【B、掘进工作面动力】。 记忆要点：停风时风电闭锁切断全部非本质安全型电源；瓦斯超限时瓦斯电闭锁切断掘进工作面动力电源；控制执行时间不大于 2s。"},{"uid":"s_115","orig_id":115,"topic_id":1,"stem":"甲烷超限断电及甲烷风电闭锁的控制执行时间应不大于(   )。","options":[["A","1s"],["B","2s"],["C","3s"],["D","4s"]],"answer":"B","explain":"正确答案是【B、2s】。 记忆要点：停风时风电闭锁切断全部非本质安全型电源；瓦斯超限时瓦斯电闭锁切断掘进工作面动力电源；控制执行时间不大于 2s。"},{"uid":"s_116","orig_id":116,"topic_id":6,"stem":"变压器的基本工作原理是（ ）。","options":[["A","电磁感应"],["B","高压变低压"],["C","低压变高压"],["D","变电流"]],"answer":"A","explain":"正确答案是【A、电磁感应】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_117","orig_id":117,"topic_id":5,"stem":"低浓度甲烷传感器经大于(   )的甲烷冲击后，应及时进行调校或更换。","options":[["A","4%"],["B","15%"],["C","20%"],["D","10%"]],"answer":"A","explain":"正确答案是【A、4%】。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"s_118","orig_id":118,"topic_id":5,"stem":"风速传感器应设置在巷道前后(  )以内无分支风流、无拐弯、无障碍、断面无变化，能准确计算测风断面的地点。","options":[["A","5m"],["B","10m"],["C","15m"],["D","20m"]],"answer":"B","explain":"正确答案是【B、10m】。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"s_119","orig_id":119,"topic_id":5,"stem":"当电网停电后，监控系统必须保证正常工作时间不小于(   )。","options":[["A","1h"],["B","2h"],["C","3h"],["D","4h"]],"answer":"B","explain":"正确答案是【B、2h】。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"s_120","orig_id":120,"topic_id":1,"stem":"井下的三大保护不包含（ ）。","options":[["A","过流保护"],["B","过负荷保护"],["C","漏电保护"],["D","接地保护"]],"answer":"B","explain":"正确答案是【B、过负荷保护】。 记忆要点：煤矿井下供电“三大保护”指过流保护、漏电保护、保护接地。过负荷保护和断相保护属于过流保护的子项，不包含在“三大保护”并列项中。"},{"uid":"s_121","orig_id":121,"topic_id":5,"stem":"矿井安全监控系统平均无故障工作时间应不小于(   )。","options":[["A","100h"],["B","500h"],["C","800h"],["D","1000h"]],"answer":"C","explain":"正确答案是【C、800h】。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"s_122","orig_id":122,"topic_id":1,"stem":"采掘工作面及其他作业地点风流中，电动机或开关安设地点附近(   )以内风流中的瓦斯浓度达到(   )时，必须停止工作，切断电源，撤出人员，进行处理。","options":[["A","10m，1.5%"],["B","20m，1.5%"],["C","20m，1.0%"]],"answer":"B","explain":"正确答案是【B、20m，1.5%】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_123","orig_id":123,"topic_id":1,"stem":"煤矿井下660V电网漏电保护装置的动作电阻值是(   )。","options":[["A","11kΩ"],["B","15kΩ"],["C","3.5kΩ"],["D","6kΩ"]],"answer":"A","explain":"正确答案是【A、11kΩ】。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"s_124","orig_id":124,"topic_id":5,"stem":"接入矿井安全监控系统的各类传感器应符合AQ6201—2006的规定，稳定性应不小于(   )天。","options":[["A","7"],["B","10"],["C","15"],["D","20"]],"answer":"C","explain":"正确答案是【C、15】。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"s_125","orig_id":125,"topic_id":2,"stem":"严禁井下配电变压器中性点(   )接地。严禁由地面中性点直接接地的变压器或者发电机直接向井下供电。","options":[["A","不"],["B","经电阻"],["C","直接"],["D","经消弧线圈"]],"answer":"C","explain":"正确答案是【C、直接】。 记忆要点：为限制单相接地电流及防止人身触电，井下配电变压器中性点严禁直接接地；而电压互感器中性点接地属于工作接地。"},{"uid":"s_126","orig_id":126,"topic_id":2,"stem":"设置在水沟中的(    )接地极应用面积不小于0.6平方米、厚度不小于3mm的钢板制成。","options":[["A","辅助"],["B","主"],["C","局部"]],"answer":"C","explain":"正确答案是【C、局部】。 记忆要点：低压配电点或装有 3 台及以上电气设备的地点（及高压电缆接线盒、采区变电所、移变）须装设局部接地极；水沟内钢板面积≥0.6m²、厚度≥3mm。"},{"uid":"s_127","orig_id":127,"topic_id":2,"stem":"连接主接地极的接地母线，应采用截面不小于50平方毫米的(    )连接。","options":[["A","铁线"],["B","铝线"],["C","铜线"]],"answer":"C","explain":"正确答案是【C、铜线】。 记忆要点：主接地极须在主、副水仓各埋设 1 块，用耐腐蚀钢板制成，面积≥0.75m²、厚度≥5mm。"},{"uid":"s_128","orig_id":128,"topic_id":6,"stem":"变频调速的主要特点是（  ）。","options":[["A","机械特性软"],["B","起动转矩小"],["C","可以无级调速"],["D","耗能少"]],"answer":"C","explain":"正确答案是【C、可以无级调速】。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"s_129","orig_id":129,"topic_id":2,"stem":"密封圈内径与电缆外径差应小于(    )。","options":[["A","2.5mm"],["B","2.0mm"],["C","1.0mm"]],"answer":"C","explain":"正确答案是【C、1.0mm】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_130","orig_id":130,"topic_id":4,"stem":"《煤矿安全规程》规定：使用中的单绳缠绕式绞车专为提升物料用钢丝绳的安全系数不得低于（  ）。","options":[["A","5"],["B","6"],["C","6.5"]],"answer":"A","explain":"正确答案是【A、5】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_131","orig_id":131,"topic_id":3,"stem":"胶带的（   ）性能，必须符合规定，否则不得下井使用。","options":[["A","阻燃性和抗静电性能"],["B","抗弯曲性能"],["C","抗磨性"],["D","抗粘性"]],"answer":"A","explain":"正确答案是【A、阻燃性和抗静电性能】。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"s_132","orig_id":132,"topic_id":3,"stem":"胶带输送机使用的阻燃胶带，有防滑、堆煤、防跑偏、温度（　）保护。","options":[["A","超温"],["B","烟雾"],["C","护拦"],["D","护罩"]],"answer":"B","explain":"正确答案是【B、烟雾】。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"s_133","orig_id":133,"topic_id":1,"stem":"低压馈电线上的检漏保护装置应（   ）进行一次试验。","options":[["A","每班"],["B","每天"],["C","每周"],["D","每月"]],"answer":"B","explain":"正确答案是【B、每天】。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"s_134","orig_id":134,"topic_id":3,"stem":"工作面倾角在（　）度以上时，采煤机必须有可靠的防滑装置。","options":[["A","10"],["B","15"],["C","20"],["D","25"]],"answer":"B","explain":"正确答案是【B、15】。 记忆要点：工作面倾角≥15°须装可靠防滑装置；采煤机运行前后 5m 严禁人；换截齿及滚筒上下 3m 有人须护帮护顶、断电、开隔离开关离合器并闭锁刮板机；掘进机开机/退机/调机前须报警。"},{"uid":"s_135","orig_id":135,"topic_id":6,"stem":"油液运动粘度的单位是（　）。","options":[["A","L/s"],["B","Kg²/s"],["C","mm²/s"],["D","ml/s"]],"answer":"C","explain":"正确答案是【C、mm²/s】。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"s_136","orig_id":136,"topic_id":6,"stem":"液压传动系统由动力源、执行元件、控制元件、辅助元件和（　）组成。","options":[["A","油泵"],["B","高压胶管"],["C","工作液体"],["D","原动机"]],"answer":"C","explain":"正确答案是【C、工作液体】。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"s_137","orig_id":137,"topic_id":6,"stem":"三柱塞泵传动轴就是用一个（　）轴，带动三个柱塞运动。","options":[["A","三曲拐"],["B","二曲拐"],["C","六曲拐"],["D","直轴"]],"answer":"A","explain":"正确答案是【A、三曲拐】。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"s_138","orig_id":138,"topic_id":6,"stem":"规定矿灯灯线应完整，两端密封良好，长度在（  ）以上。","options":[["A","0.5m"],["B","0.8m"],["C","1.0m"],["D","以上都不对"]],"answer":"C","explain":"正确答案是【C、1.0m】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_139","orig_id":139,"topic_id":6,"stem":"《煤矿安全规程》规定发出的矿灯，最低应能连续使用（　）h。","options":[["A","9"],["B","11"],["C","14"],["D","8"]],"answer":"B","explain":"正确答案是【B、11】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_140","orig_id":140,"topic_id":3,"stem":"配制乳化液用水要求pH应在（　）之间。","options":[["A","6～9"],["B","10～13"],["C","14～15"],["D","11～12"]],"answer":"A","explain":"正确答案是【A、6～9】。 记忆要点：采/掘机内喷雾压力≥2MPa，掘进机外喷雾≥4MPa，喷雾损坏必须停机；乳化液泵站压力 31.5MPa、浓度 3%～5%、配液用水 pH 6～9。"},{"uid":"s_141","orig_id":141,"topic_id":4,"stem":"钢丝绳直径又称公称直径，指的是钢丝绳（  ）直径。","options":[["A","外接圆"],["B","内接圆"],["C","单股钢丝绳"],["D","以上都不对"]],"answer":"A","explain":"正确答案是【A、外接圆】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_142","orig_id":142,"topic_id":6,"stem":"齿轮传动属（　）传动。","options":[["A","啮合"],["B","非啮合"],["C","非接触"],["D","连接"]],"answer":"A","explain":"正确答案是【A、啮合】。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"s_143","orig_id":143,"topic_id":5,"stem":"煤矿机电设备完好标准要求：设备检修或更换零件后，应（　）。","options":[["A","超过原有性能"],["B","比原有性能稍低"],["C","达到原有性能"],["D","达到原有性能或比原有性能稍低"]],"answer":"C","explain":"正确答案是【C、达到原有性能】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_144","orig_id":144,"topic_id":6,"stem":"锯割硬度较低的材料时，应选用（  ）锯条。","options":[["A","新的"],["B","粗齿"],["C","较旧的"],["D","细齿"]],"answer":"B","explain":"正确答案是【B、粗齿】。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"s_145","orig_id":145,"topic_id":6,"stem":"允许尺寸变化的两个界限值，统称为（  ）。","options":[["A","基本尺寸"],["B","极限尺寸"],["C","公称尺寸"],["D","以上都不对"]],"answer":"B","explain":"正确答案是【B、极限尺寸】。 专题要点：矿用变压器无油枕；锅炉三大附件＝压力表、安全阀、水位计；空压机安全阀≤1.1倍；减速机油面>1/3大齿轮直径。"},{"uid":"s_146","orig_id":146,"topic_id":2,"stem":"（  ）电压等级及以上的电气设备存在鸡爪子、老鼠洞、明接头。","options":[["A","24V"],["B","36V"],["C","127V"],["D","1140V"]],"answer":"C","explain":"正确答案是【C、127V】。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"s_147","orig_id":147,"topic_id":2,"stem":"距离电气设备接线嘴（包括五小电器）2 米以内的明线（露出铜芯）破口属于（   ）。","options":[["A","鸡爪子"],["B","老鼠洞"],["C","羊尾巴"],["D","明接头"]],"answer":"C","explain":"正确答案是【C、羊尾巴】。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"},{"uid":"s_148","orig_id":148,"topic_id":2,"stem":"铠装电缆的连接不采用接线盒或不灌注绝缘充填物和充填不严密（露出芯线）的接头属于（  ）。","options":[["A","鸡爪子"],["B","老鼠洞"],["C","羊尾巴"],["D","明接头"]],"answer":"A","explain":"正确答案是【A、鸡爪子】。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"},{"uid":"s_149","orig_id":149,"topic_id":2,"stem":"电压互感器中性点接地属于（    ）。","options":[["A","工作接地"],["B","保护接地"],["C","防雷接地"],["D","安全接地"]],"answer":"A","explain":"正确答案是【A、工作接地】。 记忆要点：为限制单相接地电流及防止人身触电，井下配电变压器中性点严禁直接接地；而电压互感器中性点接地属于工作接地。"},{"uid":"s_150","orig_id":150,"topic_id":2,"stem":"从采区变电所到采掘工作面配电点之间必须采用（  ）电缆。","options":[["A","铝包"],["B","铜芯"],["C","铝芯"],["D","其他"]],"answer":"B","explain":"正确答案是【B、铜芯】。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"s_151","orig_id":151,"topic_id":2,"stem":"防爆电气设备入井前，应当进行（  ），签发合格证后方准入井。","options":[["A","入井检查"],["B","入井验收"],["C","防爆检查"],["D","防爆验收"]],"answer":"C","explain":"正确答案是【C、防爆检查】。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"s_152","orig_id":152,"topic_id":2,"stem":"矿井井下电气设备接地电阻不得超过（  ）Ω。","options":[["A","1"],["B","3"],["C","2"],["D","4"]],"answer":"C","explain":"正确答案是【C、2】。 记忆要点：硬数字：井下总接地网任一保护接地点接地电阻不得超过 2Ω（任一组主接地极断开时亦然）；手持移动电气设备不超过 1Ω。"},{"uid":"s_153","orig_id":153,"topic_id":1,"stem":"漏电闭锁装置是用以对（  ）的供电干线或分支线的对地绝缘状态进行监视。","options":[["A","已送电"],["B","未送电"],["C","任何情况"],["D","正在送电"]],"answer":"B","explain":"正确答案是【B、未送电】。 记忆要点：漏电闭锁用于监视“未送电”干线或分支线的对地绝缘状态；我国规定漏电闭锁值是漏电动作跳闸值的 2 倍。"},{"uid":"s_154","orig_id":154,"topic_id":2,"stem":"井下充电硐室内的电气设备必须采用（ ）。","options":[["A","普通型"],["B","矿用一般型"],["C","矿用防爆型"],["D","本安型"]],"answer":"C","explain":"正确答案是【C、矿用防爆型】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_155","orig_id":155,"topic_id":2,"stem":"防爆安全型电气设备的标志是(  )。","options":[["A","KA"],["B","KB"],["C","KC"],["D","KT"]],"answer":"B","explain":"正确答案是【B、KB】。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"s_156","orig_id":156,"topic_id":1,"stem":"井下巷道照明灯电压等级为（  ）。","options":[["A","36V"],["B","127V"],["C","660V"],["D","1140V"]],"answer":"B","explain":"正确答案是【B、127V】。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"s_157","orig_id":157,"topic_id":2,"stem":"监测监控接线盒喇叭咀未安装挡板属于（   ）。","options":[["A","A类失爆"],["B","B类失爆"],["C","红线隐患"],["D","不完好"]],"answer":"D","explain":"正确答案是【D、不完好】。 记忆要点：喇叭嘴未装挡板、观察窗玻璃松动属于“不完好”而非失爆；五小电器须上板固定，煤电钻除外。"},{"uid":"s_158","orig_id":158,"topic_id":1,"stem":"井下各级配电电压和各种电器设备的额定电压等级，高压不超过(   )。","options":[["A","10000V"],["B","1140V"],["C","127V"],["D","36V"]],"answer":"A","explain":"正确答案是【A、10000V】。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"s_159","orig_id":159,"topic_id":1,"stem":"井下队组使用的电铃电压为（    ）。","options":[["A","24V"],["B","127V"],["C","380V"],["D","660V"]],"answer":"B","explain":"正确答案是【B、127V】。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"s_160","orig_id":160,"topic_id":2,"stem":"开关的观察窗玻璃松动属于（   ）。","options":[["A","不完好"],["B","A类失爆"],["C","B类失爆"]],"answer":"A","explain":"正确答案是【A、不完好】。 记忆要点：喇叭嘴未装挡板、观察窗玻璃松动属于“不完好”而非失爆；五小电器须上板固定，煤电钻除外。"},{"uid":"s_161","orig_id":161,"topic_id":1,"stem":"煤矿井下供电，高压不得超过(  )V。","options":[["A","6000"],["B","3300"],["C","10000"]],"answer":"C","explain":"正确答案是【C、10000】。 记忆要点：《煤矿安全规程》规定井下高压不超过 10000V、低压不超过 1140V（常用380/660/1140V）；采区或工作面采用 3300V 供电时必须制定专门安全措施。"},{"uid":"s_162","orig_id":162,"topic_id":1,"stem":"煤矿井下供电，低压不得超过(  )V。","options":[["A","380"],["B","660"],["C","1140"]],"answer":"C","explain":"正确答案是【C、1140】。 记忆要点：口诀“高一万低千一四”——井下高压不超过 10000V，低压不超过 1140V。"},{"uid":"s_163","orig_id":163,"topic_id":1,"stem":"采区电气设备使用(  )V供电时，必须制定专门的安全措施。","options":[["A","3300"],["B","1140"],["C","660"]],"answer":"A","explain":"正确答案是【A、3300】。 记忆要点：《煤矿安全规程》规定井下高压不超过 10000V、低压不超过 1140V（常用380/660/1140V）；采区或工作面采用 3300V 供电时必须制定专门安全措施。"},{"uid":"s_164","orig_id":164,"topic_id":1,"stem":"在煤矿井下，每天必须对低压检漏装置的运行情况进行(  )次跳闸试验。","options":[["A","1"],["B","2"],["C","3"]],"answer":"A","explain":"正确答案是【A、1】。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"s_165","orig_id":165,"topic_id":5,"stem":"井下变电硐室长度超过(  )m时，必须在硐室的两端各设1个出口。","options":[["A","5"],["B","6"],["C","10"]],"answer":"B","explain":"正确答案是【B、6】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_166","orig_id":166,"topic_id":2,"stem":"机电设备必须有产品合格证、煤安标志、防爆设备还必须有（    ）。","options":[["A","设备标志牌"],["B","铭牌"],["C","防爆合格证"]],"answer":"C","explain":"正确答案是【C、防爆合格证】。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"s_167","orig_id":167,"topic_id":5,"stem":"压风系统电动机（  ）齐全可靠。","options":[["A","监控"],["B","保护"],["C","控制"],["D","防护"]],"answer":"B","explain":"正确答案是【B、保护】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_168","orig_id":168,"topic_id":5,"stem":"各岗位操作规程、措施及保护试验要求等与实际（  ）的设备相符。","options":[["A","运行"],["B","在籍"],["C","完好"]],"answer":"A","explain":"正确答案是【A、运行】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_169","orig_id":169,"topic_id":2,"stem":"井下要求五小电器全部上板固定，其中（    ）除外。","options":[["A","按钮"],["B","电铃"],["C","三通"],["D","煤电钻"]],"answer":"D","explain":"正确答案是【D、煤电钻】。 记忆要点：喇叭嘴未装挡板、观察窗玻璃松动属于“不完好”而非失爆；五小电器须上板固定，煤电钻除外。"},{"uid":"s_170","orig_id":170,"topic_id":1,"stem":"下列不属于风机“三专”的是（     ）。","options":[["A","专用开关"],["B","专用电缆"],["C","专用风机"],["D","专用变压器"]],"answer":"C","explain":"正确答案是【C、专用风机】。 记忆要点：局部通风机“三专”是指专用变压器、专用开关、专用电缆（不含“专用风机”），确保局扇独立可靠供电。"},{"uid":"s_171","orig_id":171,"topic_id":5,"stem":"下列地面供热降温系统描述错误的是（    ）。","options":[["A","热水锅炉"],["B","蒸汽锅炉"],["C","热风炉"],["D","暖气"]],"answer":"D","explain":"正确答案是【D、暖气】。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"s_173","orig_id":173,"topic_id":5,"stem":"大型主要设备做到一台一档（     ）除外。","options":[["A","主变压器"],["B","提升机"],["C","压风机"],["D","喷浆机"]],"answer":"D","explain":"正确答案是【D、喷浆机】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_174","orig_id":174,"topic_id":2,"stem":"防爆电气设备及小型电器防爆合格率要求达到（      ）。","options":[["A","90%"],["B","100%"],["C","95%"],["D","93%"]],"answer":"B","explain":"正确答案是【B、100%】。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"s_175","orig_id":175,"topic_id":5,"stem":"哪一项不是重大事故隐患（    ）。","options":[["A","使用淘汰设备和工艺"],["B","双电源取自同一区域变电所"],["C","无分管的机电副矿长以及专业技术人员"],["D","作业环境条件差"]],"answer":"D","explain":"正确答案是【D、作业环境条件差】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_176","orig_id":176,"topic_id":5,"stem":"管网设置规范，无跑、冒、滴、漏，属于（    ）。","options":[["A","安全生产"],["B","文明生产"],["C","现场管理"],["D","重大隐患"]],"answer":"B","explain":"正确答案是【B、文明生产】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_177","orig_id":177,"topic_id":4,"stem":"提升系统通信、信号装置完善，主副井绞车房有能与(      )直通电话。","options":[["A","下井口"],["B","值班室"],["C","调度室"],["D","把钩工小屋"]],"answer":"C","explain":"正确答案是【C、调度室】。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"s_178","orig_id":178,"topic_id":1,"stem":"（  ）会导致人身触电。","options":[["A","过流"],["B","漏电"],["C","断相"],["D","过压"]],"answer":"B","explain":"正确答案是【B、漏电】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_179","orig_id":179,"topic_id":1,"stem":"下列不属于煤矿井下供电的三大保护是（  ）。","options":[["A","过流保护"],["B","漏电保护"],["C","电气设备的保护接地"],["D","切换保护"]],"answer":"D","explain":"正确答案是【D、切换保护】。 记忆要点：煤矿井下供电“三大保护”指过流保护、漏电保护、保护接地。过负荷保护和断相保护属于过流保护的子项，不包含在“三大保护”并列项中。"},{"uid":"s_180","orig_id":180,"topic_id":5,"stem":"机电设备的待修率不得高于（    ）%以上。","options":[["A","1"],["B","3"],["C","5"],["D","7"]],"answer":"C","explain":"正确答案是【C、5】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_181","orig_id":181,"topic_id":1,"stem":"井下主要地点供电线路应有（    ）个以上回路。","options":[["A","1"],["B","2"],["C","3"],["D","4"]],"answer":"B","explain":"正确答案是【B、2】。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"s_182","orig_id":182,"topic_id":2,"stem":"电缆应按规定敷设（吊挂），合格率不得低于（    ）%。","options":[["A","85"],["B","90"],["C","95"],["D","80"]],"answer":"C","explain":"正确答案是【C、95】。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"s_183","orig_id":183,"topic_id":5,"stem":"变电硐室长度超过（ ）m时，必须在硐室的两端各设1个出口。","options":[["A","5"],["B","6"],["C","7"],["D","4"]],"answer":"B","explain":"正确答案是【B、6】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_184","orig_id":184,"topic_id":5,"stem":"井下管路标识牌间距不得大于（   ）m。","options":[["A","90"],["B","100"],["C","150"],["D","120"]],"answer":"B","explain":"正确答案是【B、100】。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"s_185","orig_id":185,"topic_id":4,"stem":"不合格钢丝的断面积与钢丝总断面积之比达到(    )％，不得用作升降物料。","options":[["A","5"],["B","6"],["C","10"],["D","7"]],"answer":"C","explain":"正确答案是【C、10】。 记忆要点：防坠器不脱钩试验和升降人员钢丝绳检验均为每 6 个月 1 次；单绳提升物料安全系数≥5；断丝面积比达 10% 停用升降物料；三环链伸长 0.2% 须更换；多绳摩擦一般 4 或 6 根。"},{"uid":"s_186","orig_id":186,"topic_id":3,"stem":"输送机机头和机尾处与巷帮支护的距离应该满足设备检查和维修的需要，并不得小于(    )。","options":[["A","0.5m"],["B","0.7m"],["C","0.8m"],["D","0.9m"]],"answer":"B","explain":"正确答案是【B、0.7m】。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"s_187","orig_id":187,"topic_id":5,"stem":"机电“三率”是指完好率、（  ）和事故率。","options":[["A","开机率"],["B","待机率"],["C","待修率"],["D","大修率"]],"answer":"C","explain":"正确答案是【C、待修率】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_188","orig_id":188,"topic_id":3,"stem":"带式输送机驱动滚筒下风侧10--15米处应设置（  ）传感器和（  ）传感器。","options":[["A","烟雾、CO"],["B","瓦斯、CO2"],["C","烟雾、CO2"],["D","瓦斯、CO"]],"answer":"A","explain":"正确答案是【A、烟雾、CO】。 记忆要点：皮带机头/机尾前后 20m 用不燃材料支护、距巷帮≥0.7m、非行人侧≥400mm；消防砂≥0.2m³；驱动滚筒下风侧 10-15m 设烟雾和 CO 传感器；倾角>16°设防护网。"},{"uid":"s_189","orig_id":189,"topic_id":1,"stem":"在煤矿井下，电气设备进行验电、放电、接地工作时，要求瓦斯浓度必须在（  ）％以下才能进行。","options":[["A","0.5"],["B","1.0"],["C","1.5"],["D","2.0"]],"answer":"B","explain":"正确答案是【B、1.0】。 记忆要点：井下检修作业前须执行停电、瓦斯检查（<1.0%）、验电、放电（高压再挂接地线，且先装接地端后装导体端）；倒闸执行监护制与两票（工作票、操作票）；断电闭锁挂“有人工作，严禁送电”牌。"},{"uid":"s_190","orig_id":190,"topic_id":5,"stem":"井下机电设备硐室内各种设备与墙壁之间应留出____m以上的通道。","options":[["A","0.3"],["B","0.4"],["C","0.5"],["D","0.2"]],"answer":"C","explain":"正确答案是【C、0.5】。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"s_191","orig_id":191,"topic_id":5,"stem":"“管理、装备、（  ）”三并重原则是我国煤矿安全生产长期实践经验的总结。","options":[["A","安全"],["B","培训"],["C","健康"],["D","环境"]],"answer":"B","explain":"正确答案是【B、培训】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_192","orig_id":192,"topic_id":1,"stem":"《煤矿安全规程》规定(  )kW及以上的电动机应采用真空电磁启动器控制。","options":[["A","55"],["B","40"],["C","25"],["D","11"]],"answer":"B","explain":"正确答案是【B、40】。 记忆要点：《煤矿安全规程》硬规定：40kW 及以上的电动机必须采用真空电磁启动器控制。"},{"uid":"s_193","orig_id":193,"topic_id":2,"stem":"《煤矿安全规程》规定，接地网上任一保护接地点的接地电阻应：（  ）。","options":[["A","不大于1Ω"],["B","不大于2Ω"],["C","不大于3Ω"],["D","不大于4Ω"]],"answer":"B","explain":"正确答案是【B、不大于2Ω】。 记忆要点：硬数字：井下总接地网任一保护接地点接地电阻不得超过 2Ω（任一组主接地极断开时亦然）；手持移动电气设备不超过 1Ω。"},{"uid":"s_194","orig_id":194,"topic_id":6,"stem":"《煤矿安全规程》规定发出的矿灯，最低应能连续使用(  )h。","options":[["A","9"],["B","11"],["C","14"],["D","8"]],"answer":"B","explain":"正确答案是【B、11】。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"s_195","orig_id":195,"topic_id":1,"stem":"1140V系统，允许电压损失为（  ）。","options":[["A","36V"],["B","63V"],["C","117V"],["D","220V"]],"answer":"C","explain":"正确答案是【C、117V】。 记忆要点：电压损失与偏移常考数值：1140V 系统允许电压损失 117V；380V 末端电机端电压偏移允许值 ±19V。"},{"uid":"s_196","orig_id":196,"topic_id":1,"stem":"380V供电线路，其末端电动机端电压偏移允许值为(  )。","options":[["A","±19V"],["B","±33V"],["C","±39V"],["D","±60V"]],"answer":"A","explain":"正确答案是【A、±19V】。 记忆要点：电压损失与偏移常考数值：1140V 系统允许电压损失 117V；380V 末端电机端电压偏移允许值 ±19V。"},{"uid":"s_197","orig_id":197,"topic_id":1,"stem":"KBZ-630/1140型矿用隔爆馈电开关型号中，Z代表（  ）。","options":[["A","真空式"],["B","组合式"],["C","综合保护装置"],["D","智能型"]],"answer":"A","explain":"正确答案是【A、真空式】。 记忆要点：型号记忆：KBZ 中 Z 代表“真空式”；QBZ-225 断开控制端子 2—5 和 2—α 即可由就地控制切换为远方控制。"},{"uid":"s_198","orig_id":198,"topic_id":1,"stem":"QBZ－225型起动器接线端，断开端子2—5和2—α即可实现开关的（  ）。","options":[["A","就地控制"],["B","远方控制"],["C","自动控制"],["D","手动控制"]],"answer":"B","explain":"正确答案是【B、远方控制】。 记忆要点：型号记忆：KBZ 中 Z 代表“真空式”；QBZ-225 断开控制端子 2—5 和 2—α 即可由就地控制切换为远方控制。"}],"multi":[{"uid":"m_1","orig_id":1,"topic_id":4,"stem":"“四超件”是指（   ）。","options":[["A","超长"],["B","超宽"],["C","超高"],["D","超重"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、超长；B、超宽；C、超高；D、超重）。多选题漏选、多选、错选均不得分。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"m_2","orig_id":2,"topic_id":1,"stem":"矿井用电的“三大保护”是（   ）。","options":[["A","过流保护"],["B","漏电保护"],["C","短路保护"],["D","保护接地"]],"answer":"ABD","explain":"正确答案是【ABD】（A、过流保护；B、漏电保护；D、保护接地）。多选题漏选、多选、错选均不得分。 记忆要点：煤矿井下供电“三大保护”指过流保护、漏电保护、保护接地。过负荷保护和断相保护属于过流保护的子项，不包含在“三大保护”并列项中。"},{"uid":"m_3","orig_id":3,"topic_id":3,"stem":"安装支架工作要按顺序进行，每安装一架必须做到( )并及时升架，同刮板输送机连接。","options":[["A","稳斜"],["B","稳正"],["C","稳直"],["D","稳平"]],"answer":"BCD","explain":"正确答案是【BCD】（B、稳正；C、稳直；D、稳平）。多选题漏选、多选、错选均不得分。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"m_4","orig_id":4,"topic_id":4,"stem":"连接车辆时必须使用专用的( )，不得用其他物件代替。","options":[["A","链接环"],["B","插销"],["C","鸭嘴"],["D","绳套"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、链接环；B、插销；C、鸭嘴；D、绳套）。多选题漏选、多选、错选均不得分。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"m_5","orig_id":5,"topic_id":2,"stem":"电缆的敷设应当符合下列(  )要求。","options":[["A","在水平巷道或者倾角在30°以下的井巷中，电缆应当用吊钩悬挂"],["B","在立井井筒或者倾角在30°及其以上的井巷中，电缆应当用夹子、卡箍或者其他夹持装置进行敷设，夹持装置应当能承受电缆重量，并不得损伤电缆"],["C","水平巷道或者倾斜井巷中悬挂的电缆应当有适当的弛度，并能在意外受力时自由坠落，其悬挂高度应当保证电缆在矿车掉道时不受撞击，在电缆坠落时不落在轨道或者输送机上"],["D","电缆悬挂点间距，在水平巷道或者倾斜井巷内不得超过3m，在立井井筒内不得小于6m"]],"answer":"ABC","explain":"正确答案是【ABC】（A、在水平巷道或者倾角在30°以下的井巷中，电缆应当用吊钩悬挂；B、在立井井筒或者倾角在30°及其以上的井巷中，电缆应当用夹子、卡箍或者其他夹持装置进行敷设，夹持装置应当能承受电缆重量，并不得损伤电缆；C、水平巷道或者倾斜井巷中悬挂的电缆应当有适当的弛度，并能在意外受力时自由坠落，其悬挂高度应当保证电缆在矿车掉道时不受撞击，在电缆坠落时不落在轨道或者输送机上）。多选题漏选、多选、错选均不得分。 记忆要点：水平或倾角<30°巷道用吊钩悬挂，间距≤3m；立井或倾角≥30°井巷用夹子、卡箍敷设，间距≤6m。"},{"uid":"m_6","orig_id":6,"topic_id":2,"stem":"不同型号电缆之间严禁直接连接，必须经过符合要求的(       )进行连接。","options":[["A","接线盒"],["B","连接器"],["C","母线盒"],["D","插座"],["E","以上都是"]],"answer":"ABC","explain":"正确答案是【ABC】（A、接线盒；B、连接器；C、母线盒）。多选题漏选、多选、错选均不得分。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"m_7","orig_id":7,"topic_id":3,"stem":"刮板输送机、转载机上刮板弯曲变形数量不超过总数的( )，缺少数量不超过总数的( )。","options":[["A","10%"],["B","5%"],["C","3%"],["D","2%"]],"answer":"CD","explain":"正确答案是【CD】（C、3%；D、2%）。多选题漏选、多选、错选均不得分。 记忆要点：SGB-630/150C 中 630 为中部槽宽；启机顺序“破碎机→转载机→工溜”（停机相反）；刮板弯曲≤3%、缺少≤2%；信号间距≤15m；推移滞后采煤机 15-20m、弯曲度<18°。"},{"uid":"m_8","orig_id":8,"topic_id":3,"stem":"带式输送机稳装中的施工要求有( )。","options":[["A","输送机机身中心线与皮带中心线一致"],["B","胶带不得跑偏和刷边"],["C","输送机长度按设计要求铺设"],["D","生产需要延长输送机时，不得超过150米"]],"answer":"ABC","explain":"正确答案是【ABC】（A、输送机机身中心线与皮带中心线一致；B、胶带不得跑偏和刷边；C、输送机长度按设计要求铺设）。多选题漏选、多选、错选均不得分。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"m_9","orig_id":9,"topic_id":3,"stem":"造成胶带输送机打滑的原因有( )。","options":[["A","胶带张紧力过小"],["B","负载带水"],["C","传动滚筒包胶损坏"],["D","输送机运行速度低"],["E","负荷大"]],"answer":"ABCE","explain":"正确答案是【ABCE】（A、胶带张紧力过小；B、负载带水；C、传动滚筒包胶损坏；E、负荷大）。多选题漏选、多选、错选均不得分。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"m_10","orig_id":10,"topic_id":3,"stem":"我国液压支架根据控制方式可分为(       )。","options":[["A","本架控制"],["B","邻架控制"],["C","成组控制"],["D","单项控制"],["E","以上都是"]],"answer":"ABC","explain":"正确答案是【ABC】（A、本架控制；B、邻架控制；C、成组控制）。多选题漏选、多选、错选均不得分。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"m_11","orig_id":11,"topic_id":1,"stem":"井下配电系统主要有（    ）保护。","options":[["A","过压"],["B","漏电"],["C","接地"],["D","过流"]],"answer":"BCD","explain":"正确答案是【BCD】（B、漏电；C、接地；D、过流）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_12","orig_id":12,"topic_id":4,"stem":"架空乘人装置必须装设（  ）、变坡点防掉绳、张紧力下降、越位等保护。","options":[["A","超速"],["B","打滑"],["C","全程急停"],["D","防脱绳"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、超速；B、打滑；C、全程急停；D、防脱绳）。多选题漏选、多选、错选均不得分。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"m_13","orig_id":13,"topic_id":3,"stem":"使用掘进机、连续采煤机作业时，应当使用内、外喷雾装置，内喷雾装置的工作压力不得小于（  ），外喷雾装置的工作压力不得小于（  ）。","options":[["A","2MPa"],["B","3MPa"],["C","4MPa"],["D","5MPa"]],"answer":"AC","explain":"正确答案是【AC】（A、2MPa；C、4MPa）。多选题漏选、多选、错选均不得分。 记忆要点：采/掘机内喷雾压力≥2MPa，掘进机外喷雾≥4MPa，喷雾损坏必须停机；乳化液泵站压力 31.5MPa、浓度 3%～5%、配液用水 pH 6～9。"},{"uid":"m_14","orig_id":14,"topic_id":1,"stem":"《煤矿安全规程》规定，正常工作的局部通风机必须采用三专供电，这里的三专是指（  ）。","options":[["A","专用开关"],["B","专用电缆"],["C","专用变压器"],["D","专用风机"]],"answer":"ABC","explain":"正确答案是【ABC】（A、专用开关；B、专用电缆；C、专用变压器）。多选题漏选、多选、错选均不得分。 记忆要点：局部通风机“三专”是指专用变压器、专用开关、专用电缆（不含“专用风机”），确保局扇独立可靠供电。"},{"uid":"m_15","orig_id":15,"topic_id":3,"stem":"《煤矿安全规程》规定：采用综合机械化采煤时，乳化液的（  ）等，必须符合有关要求。","options":[["A","配制"],["B","水质"],["C","配比"],["D","浓度"]],"answer":"ABC","explain":"正确答案是【ABC】（A、配制；B、水质；C、配比）。多选题漏选、多选、错选均不得分。 记忆要点：采/掘机内喷雾压力≥2MPa，掘进机外喷雾≥4MPa，喷雾损坏必须停机；乳化液泵站压力 31.5MPa、浓度 3%～5%、配液用水 pH 6～9。"},{"uid":"m_16","orig_id":16,"topic_id":2,"stem":"井下供电网路中，（  ）应装设局部接地极。","options":[["A","高压电力电缆接线盒"],["B","低压配电点"],["C","采区变电所"],["D","移动变电站"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、高压电力电缆接线盒；B、低压配电点；C、采区变电所；D、移动变电站）。多选题漏选、多选、错选均不得分。 记忆要点：低压配电点或装有 3 台及以上电气设备的地点（及高压电缆接线盒、采区变电所、移变）须装设局部接地极；水沟内钢板面积≥0.6m²、厚度≥3mm。"},{"uid":"m_17","orig_id":17,"topic_id":1,"stem":"井下电网可能出现的短路故障有（    ）。","options":[["A","单相短路"],["B","两相短路"],["C","三相短路"],["D","异相两点接地短路"]],"answer":"BCD","explain":"正确答案是【BCD】（B、两相短路；C、三相短路；D、异相两点接地短路）。多选题漏选、多选、错选均不得分。 记忆要点：井下变压器中性点不直接接地，故无“单相短路”，短路故障有两相短路、三相短路和异相两点接地短路；特征为电流突增、电压下降，校验保护动作系数采用最小两相短路电流。"},{"uid":"m_18","orig_id":18,"topic_id":1,"stem":"电气设备常用的闭锁装置有（    ）。","options":[["A","风电闭锁"],["B","电气闭锁"],["C","瓦斯电闭锁"],["D","机械闭锁"]],"answer":"BD","explain":"正确答案是【BD】（B、电气闭锁；D、机械闭锁）。多选题漏选、多选、错选均不得分。 记忆要点：停风时风电闭锁切断全部非本质安全型电源；瓦斯超限时瓦斯电闭锁切断掘进工作面动力电源；控制执行时间不大于 2s。"},{"uid":"m_19","orig_id":19,"topic_id":1,"stem":"按照人体触及带电体的方式和电流通过人体的途径，触电的方式有（    ）。","options":[["A","单相触电"],["B","跨步电压触电"],["C","电伤"],["D","两相触电"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、单相触电；B、跨步电压触电；C、电伤；D、两相触电）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_20","orig_id":20,"topic_id":1,"stem":"《煤矿安全规程》规定：采掘工作面配电点的位置和空间必须能满足（  ）的要求，并用不燃性材料支护。","options":[["A","设备检修"],["B","巷道运输"],["C","矿车通过"],["D","行人通过"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、设备检修；B、巷道运输；C、矿车通过；D、行人通过）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_21","orig_id":21,"topic_id":6,"stem":"空气处理三联件俗称气动三大件。它是由（    ）三件组成。","options":[["A","空气过滤器"],["B","减压阀"],["C","油雾器"],["D","油雾分离器"]],"answer":"ABC","explain":"正确答案是【ABC】（A、空气过滤器；B、减压阀；C、油雾器）。多选题漏选、多选、错选均不得分。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"m_22","orig_id":22,"topic_id":5,"stem":"井下机电设备硐室内各种设备与墙壁之间应当留出（    ）m 以上的通道，各种设备之间留出（    ）m 以上的通道。对不需从两侧或者后面进行检修的设备，可以不留通道。","options":[["A","0.5"],["B","1.0"],["C","0.8"],["D","1.5"]],"answer":"AC","explain":"正确答案是【AC】（A、0.5；C、0.8）。多选题漏选、多选、错选均不得分。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"m_23","orig_id":23,"topic_id":2,"stem":"不同型号电缆之间严禁直接连接，必须经过符合要求的(   )进行连接。","options":[["A","接线盒"],["B","连接器"],["C","母线盒"],["D","插座"]],"answer":"ABC","explain":"正确答案是【ABC】（A、接线盒；B、连接器；C、母线盒）。多选题漏选、多选、错选均不得分。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"m_24","orig_id":24,"topic_id":1,"stem":"井下的三大保护是（ ）。","options":[["A","过流保护"],["B","过负荷保护"],["C","漏电保护"],["D","接地保护"]],"answer":"ACD","explain":"正确答案是【ACD】（A、过流保护；C、漏电保护；D、接地保护）。多选题漏选、多选、错选均不得分。 记忆要点：煤矿井下供电“三大保护”指过流保护、漏电保护、保护接地。过负荷保护和断相保护属于过流保护的子项，不包含在“三大保护”并列项中。"},{"uid":"m_25","orig_id":25,"topic_id":2,"stem":"（    ）叫羊尾巴。","options":[["A","电缆末端不接装防爆电气设备或防爆元件者"],["B","电气设备接线嘴2m内不合格接头或明线"],["C","破口者"],["D","没接电的电缆裸露末端"]],"answer":"ABC","explain":"正确答案是【ABC】（A、电缆末端不接装防爆电气设备或防爆元件者；B、电气设备接线嘴2m内不合格接头或明线；C、破口者）。多选题漏选、多选、错选均不得分。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"},{"uid":"m_26","orig_id":26,"topic_id":4,"stem":"对胶轮车发动机烧机油描述错误的（   ）。","options":[["A","发动机没有磨合好"],["B","机油质量不好"],["C","通风不好"],["D","水箱漏水"]],"answer":"BCD","explain":"正确答案是【BCD】（B、机油质量不好；C、通风不好；D、水箱漏水）。多选题漏选、多选、错选均不得分。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"m_27","orig_id":27,"topic_id":5,"stem":"采用（  ）时，应经过试验及具有国家资质的验证评定。","options":[["A","新技术"],["B","新工艺"],["C","新材料"],["D","新设备"],["E","新方法"]],"answer":"ABC","explain":"正确答案是【ABC】（A、新技术；B、新工艺；C、新材料）。多选题漏选、多选、错选均不得分。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"m_28","orig_id":28,"topic_id":1,"stem":"矿井供电系统对电气保护装置的基本要求有（  ）。","options":[["A","快速性"],["B","选择性"],["C","灵敏性"],["D","可靠性"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、快速性；B、选择性；C、灵敏性；D、可靠性）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_29","orig_id":29,"topic_id":2,"stem":"接地极符合下列标准（  ）。","options":[["A","主接地极应符合下列规定：主接地极应用耐腐蚀的钢板制成，其面积不小于0.75平方米，厚度不小于5毫米"],["B","局部接地极可置于巷道水沟或其它就近的潮湿处"],["C","井下设备接地电阻不得大于2欧姆"],["D","井下手持移动电气设备接地电阻不大于1欧姆"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、主接地极应符合下列规定：主接地极应用耐腐蚀的钢板制成，其面积不小于0.75平方米，厚度不小于5毫米；B、局部接地极可置于巷道水沟或其它就近的潮湿处；C、井下设备接地电阻不得大于2欧姆；D、井下手持移动电气设备接地电阻不大于1欧姆）。多选题漏选、多选、错选均不得分。 记忆要点：主接地极须在主、副水仓各埋设 1 块，用耐腐蚀钢板制成，面积≥0.75m²、厚度≥5mm。"},{"uid":"m_30","orig_id":30,"topic_id":1,"stem":"《煤矿安全规程》规定，操作井下电气设备应遵守的规定有(      )。","options":[["A","非专职人员或非值班电气人员不得擅自操作电气设备"],["B","操作高压电气设备主回路时，操作人员必须戴绝缘手套，并穿电工绝缘靴或站在绝缘台上"],["C","操作低压电气设备主回路时，操作人员必须戴绝缘手套或穿电工绝缘靴"],["D","手持式电气设备的操作手柄和工作中必须接触的部分必须有良好绝缘"]],"answer":"ABD","explain":"正确答案是【ABD】（A、非专职人员或非值班电气人员不得擅自操作电气设备；B、操作高压电气设备主回路时，操作人员必须戴绝缘手套，并穿电工绝缘靴或站在绝缘台上；D、手持式电气设备的操作手柄和工作中必须接触的部分必须有良好绝缘）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_31","orig_id":31,"topic_id":5,"stem":"抽采瓦斯系统应符合的规定有（  ）。","options":[["A","防回火、防回气、防爆炸以及泄爆、抑爆装置符合规定"],["B","甲烷、流量、压力、温度、一氧化碳等监测传感器设置齐全、有效"],["C","超温断水等保护齐全、可靠"],["D","机房有应急照明，电气设备防爆性能符合要求"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、防回火、防回气、防爆炸以及泄爆、抑爆装置符合规定；B、甲烷、流量、压力、温度、一氧化碳等监测传感器设置齐全、有效；C、超温断水等保护齐全、可靠；D、机房有应急照明，电气设备防爆性能符合要求）。多选题漏选、多选、错选均不得分。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"m_32","orig_id":32,"topic_id":1,"stem":"地面供电系统的要求包括（  ）。","options":[["A","有矿井供电设计及供电系统图，能力满足安全生产需要"],["B","实现双回路供电，主变压器运行方式符合规定"],["C","各种保护设置齐全、短路电流计算和继电保护定值合理、动作灵敏可靠"],["D","防雷设施齐全、可靠"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、有矿井供电设计及供电系统图，能力满足安全生产需要；B、实现双回路供电，主变压器运行方式符合规定；C、各种保护设置齐全、短路电流计算和继电保护定值合理、动作灵敏可靠；D、防雷设施齐全、可靠）。多选题漏选、多选、错选均不得分。 记忆要点：井下变压器中性点不直接接地，故无“单相短路”，短路故障有两相短路、三相短路和异相两点接地短路；特征为电流突增、电压下降，校验保护动作系数采用最小两相短路电流。"},{"uid":"m_33","orig_id":33,"topic_id":1,"stem":"井下供电系统的考核方面有（  ）。","options":[["A","井下供配电网络合理性"],["B","电缆、防爆电气设备及小型电器无失爆"],["C","采掘工作面供电可靠性"],["D","保护接地符合规定"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、井下供配电网络合理性；B、电缆、防爆电气设备及小型电器无失爆；C、采掘工作面供电可靠性；D、保护接地符合规定）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_34","orig_id":34,"topic_id":1,"stem":"采掘工作面供电应满足（  ）。","options":[["A","配电点设置符合规定"],["B","掘进工作面“三专两闭锁”设置齐全、灵敏可靠"],["C","采煤工作面甲烷电闭锁设置齐全、灵敏可靠"],["D","按要求试验，有试验记录"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、配电点设置符合规定；B、掘进工作面“三专两闭锁”设置齐全、灵敏可靠；C、采煤工作面甲烷电闭锁设置齐全、灵敏可靠；D、按要求试验，有试验记录）。多选题漏选、多选、错选均不得分。 记忆要点：局部通风机“三专”是指专用变压器、专用开关、专用电缆（不含“专用风机”），确保局扇独立可靠供电。"},{"uid":"m_35","orig_id":35,"topic_id":1,"stem":"高压供电装备应具备的保护有（  ）。","options":[["A","短路、过负荷、接地和欠压释放保护"],["B","向移动变电站和高压电动机供电的馈电线路上，装设选择性的动作于跳闸的单相接地保护"],["C","真空高压隔爆开关装设有过电压保护"],["D","漏电保护"]],"answer":"ABC","explain":"正确答案是【ABC】（A、短路、过负荷、接地和欠压释放保护；B、向移动变电站和高压电动机供电的馈电线路上，装设选择性的动作于跳闸的单相接地保护；C、真空高压隔爆开关装设有过电压保护）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_36","orig_id":36,"topic_id":1,"stem":"低压和 3300V 供电装备的要求包括（  ）。","options":[["A","采区变电所、移动变电站或者配电点引出的馈电线上有短路、过负荷和漏电保护"],["B","有检漏或选择性的漏电保护"],["C","按要求试验，有试验记录"],["D","过电压保护"]],"answer":"ABC","explain":"正确答案是【ABC】（A、采区变电所、移动变电站或者配电点引出的馈电线上有短路、过负荷和漏电保护；B、有检漏或选择性的漏电保护；C、按要求试验，有试验记录）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_37","orig_id":37,"topic_id":1,"stem":"变压器及电动机控制设备应满足（  ）。","options":[["A","干式变压器、移动变电站过负荷、短路等保护齐全可靠"],["B","低压和 3300V 电动机控制设备有短路、过负荷、单相断线、漏电闭锁保护及远程控制功能"],["C","接地保护可靠"],["D","温度保护可靠"]],"answer":"AB","explain":"正确答案是【AB】（A、干式变压器、移动变电站过负荷、短路等保护齐全可靠；B、低压和 3300V 电动机控制设备有短路、过负荷、单相断线、漏电闭锁保护及远程控制功能）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_38","orig_id":38,"topic_id":2,"stem":"保护接地的规定涉及（  ）。","options":[["A","接地电阻值"],["B","接地极的设置"],["C","接地连接方式"],["D","接地线路的标识"]],"answer":"ABC","explain":"正确答案是【ABC】（A、接地电阻值；B、接地极的设置；C、接地连接方式）。多选题漏选、多选、错选均不得分。 记忆要点：硬数字：井下总接地网任一保护接地点接地电阻不得超过 2Ω（任一组主接地极断开时亦然）；手持移动电气设备不超过 1Ω。"},{"uid":"m_39","orig_id":39,"topic_id":2,"stem":"电缆的考核要点包括（  ）。","options":[["A","井下动力、照明、信号以及控制、通信电缆使用煤矿用电缆"],["B","电缆连接及引入符合规定"],["C","电缆敷设（吊挂）符合规定"],["D","电缆的防火阻燃性能"]],"answer":"ABC","explain":"正确答案是【ABC】（A、井下动力、照明、信号以及控制、通信电缆使用煤矿用电缆；B、电缆连接及引入符合规定；C、电缆敷设（吊挂）符合规定）。多选题漏选、多选、错选均不得分。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"m_40","orig_id":40,"topic_id":5,"stem":"地面的（   ）矿调度室等必须设有应急照明设施。","options":[["A","通风机房"],["B","绞车房"],["C","压风机房"],["D","变电所"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、通风机房；B、绞车房；C、压风机房；D、变电所）。多选题漏选、多选、错选均不得分。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"m_41","orig_id":41,"topic_id":2,"stem":"电缆悬挂符合要求的是（  ）。","options":[["A","可悬挂在供水管上"],["B","电缆上严禁悬挂任何物品"],["C","不应悬挂在压风管或水管上"],["D","电缆可敷设在水管下方"]],"answer":"BC","explain":"正确答案是【BC】（B、电缆上严禁悬挂任何物品；C、不应悬挂在压风管或水管上）。多选题漏选、多选、错选均不得分。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"m_42","orig_id":42,"topic_id":2,"stem":"防爆电气设备具备(    )、(     )；入井前进行防爆检查，签发合格证。","options":[["A","产品合格证"],["B","煤矿矿用产品安全标志"],["C","试验报告"],["D","生产许可证"]],"answer":"AB","explain":"正确答案是【AB】（A、产品合格证；B、煤矿矿用产品安全标志）。多选题漏选、多选、错选均不得分。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"m_43","orig_id":43,"topic_id":1,"stem":"高压检修作业中严格执行（   ）措施。","options":[["A","停电"],["B","验电"],["C","放电"],["D","挂接地线"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、停电；B、验电；C、放电；D、挂接地线）。多选题漏选、多选、错选均不得分。 记忆要点：井下检修作业前须执行停电、瓦斯检查（<1.0%）、验电、放电（高压再挂接地线，且先装接地端后装导体端）；倒闸执行监护制与两票（工作票、操作票）；断电闭锁挂“有人工作，严禁送电”牌。"},{"uid":"m_44","orig_id":44,"topic_id":1,"stem":"井下高压电动机、动力变压器高压控制设备的(    )等保护可靠。","options":[["A","短路"],["B","过负荷"],["C","接地"],["D","欠压释放"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、短路；B、过负荷；C、接地；D、欠压释放）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_45","orig_id":45,"topic_id":1,"stem":"以下选项中，属于防触电措施的是（   ）。","options":[["A","设置漏电保护"],["B","装设保护接地"],["C","采用较低的电压等级供电"],["D","电气设备采用闭锁机构"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、设置漏电保护；B、装设保护接地；C、采用较低的电压等级供电；D、电气设备采用闭锁机构）。多选题漏选、多选、错选均不得分。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"m_46","orig_id":46,"topic_id":1,"stem":"矿井供电的（   ）等符合国家有关规定。","options":[["A","电压质量"],["B","电流质量"],["C","供电质量"],["D","用电质量"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、电压质量；B、电流质量；C、供电质量；D、用电质量）。多选题漏选、多选、错选均不得分。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"m_47","orig_id":47,"topic_id":3,"stem":"采煤机更换截齿和滚筒上、下3 m内有人工作时，必须做到(  )。","options":[["A","护帮护顶"],["B","切断电源"],["C","打开隔离开关和离合器"],["D","对工作面输送机施行闭锁"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、护帮护顶；B、切断电源；C、打开隔离开关和离合器；D、对工作面输送机施行闭锁）。多选题漏选、多选、错选均不得分。 记忆要点：工作面倾角≥15°须装可靠防滑装置；采煤机运行前后 5m 严禁人；换截齿及滚筒上下 3m 有人须护帮护顶、断电、开隔离开关离合器并闭锁刮板机；掘进机开机/退机/调机前须报警。"},{"uid":"m_48","orig_id":48,"topic_id":3,"stem":"下面关于采煤机喷雾装置说法正确的是(   )。","options":[["A","喷雾装置损坏时，必须停机"],["B","必须安装内、外喷雾装置"],["C","喷雾装置的喷雾压力可以随意选取"],["D","如果内喷雾装置不能正常喷雾，外喷雾压力不得小于2 MPa"]],"answer":"AB","explain":"正确答案是【AB】（A、喷雾装置损坏时，必须停机；B、必须安装内、外喷雾装置）。多选题漏选、多选、错选均不得分。 记忆要点：采/掘机内喷雾压力≥2MPa，掘进机外喷雾≥4MPa，喷雾损坏必须停机；乳化液泵站压力 31.5MPa、浓度 3%～5%、配液用水 pH 6～9。"},{"uid":"m_49","orig_id":49,"topic_id":3,"stem":"采用钢丝绳牵引带式输送机时，必须装设的保护装置有( )。","options":[["A","过速保护"],["B","断带保护"],["C","钢丝绳和输送带脱槽保护"],["D","输送带局部过载保护"]],"answer":"ACD","explain":"正确答案是【ACD】（A、过速保护；C、钢丝绳和输送带脱槽保护；D、输送带局部过载保护）。多选题漏选、多选、错选均不得分。 记忆要点：井下胶带须满足阻燃和抗静电性能；常规保护含防滑、堆煤、跑偏、防撕裂、温度、烟雾、洒水、张紧力下降、急停、过载，倾斜上运还须设防逆转和制动装置。"},{"uid":"m_50","orig_id":50,"topic_id":3,"stem":"在采煤工作面移动刮板输送机时，必须有(   )的安全措施。","options":[["A","防止冒顶"],["B","防止顶伤人员"],["C","防止损坏设备"],["D","防止输送机"]],"answer":"ABC","explain":"正确答案是【ABC】（A、防止冒顶；B、防止顶伤人员；C、防止损坏设备）。多选题漏选、多选、错选均不得分。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"m_51","orig_id":51,"topic_id":4,"stem":"提升机停车期间、司机离开操作位置时，必须做到(   )。","options":[["A","将安全闸移至施闸位置"],["B","主令控制器手把扳到中间零位"],["C","切断电源"],["D","严禁切断电源"]],"answer":"ABC","explain":"正确答案是【ABC】（A、将安全闸移至施闸位置；B、主令控制器手把扳到中间零位；C、切断电源）。多选题漏选、多选、错选均不得分。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"m_52","orig_id":52,"topic_id":2,"stem":"在立井井筒或倾角30度及其以上的井巷中，电缆应用(     )或其他夹持装置进行敷设。","options":[["A","夹子"],["B","卡箍"],["C","钢丝"],["D","吊钩"]],"answer":"AB","explain":"正确答案是【AB】（A、夹子；B、卡箍）。多选题漏选、多选、错选均不得分。 记忆要点：水平或倾角<30°巷道用吊钩悬挂，间距≤3m；立井或倾角≥30°井巷用夹子、卡箍敷设，间距≤6m。"},{"uid":"m_54","orig_id":54,"topic_id":5,"stem":"装有主要通风机的出风口应安装防爆门，它的作用是当井下一旦发生(  )时，爆炸气浪将防爆门掀起，防止毁坏通风机。","options":[["A","矿井涌水"],["B","漏气"],["C","瓦斯爆炸"],["D","煤尘爆炸"]],"answer":"CD","explain":"正确答案是【CD】（C、瓦斯爆炸；D、煤尘爆炸）。多选题漏选、多选、错选均不得分。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"m_55","orig_id":55,"topic_id":5,"stem":"《煤矿安全规程》规定：矿井必须备有井上、下配电系统图，图中应注明(   )。","options":[["A","电动机、变压器、配电装置等装设地点"],["B","设备的型号、容量、电压、电流种类及其他技术性能"],["C","风流的方向"],["D","保护接地装置的安设地点"]],"answer":"ABD","explain":"正确答案是【ABD】（A、电动机、变压器、配电装置等装设地点；B、设备的型号、容量、电压、电流种类及其他技术性能；D、保护接地装置的安设地点）。多选题漏选、多选、错选均不得分。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"m_56","orig_id":56,"topic_id":1,"stem":"下列属于过电流故障的是(  )。","options":[["A","漏电"],["B","断相"],["C","过负荷"],["D","短路"]],"answer":"BCD","explain":"正确答案是【BCD】（B、断相；C、过负荷；D、短路）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_57","orig_id":57,"topic_id":4,"stem":"在井下架线电机车牵引网络中，杂散电流的主要危害有(  )。","options":[["A","导致牵引网络发生短路故障"],["B","引起电雷管先期爆炸"],["C","腐蚀轨道"],["D","产生火花，引爆瓦斯"]],"answer":"BCD","explain":"正确答案是【BCD】（B、引起电雷管先期爆炸；C、腐蚀轨道；D、产生火花，引爆瓦斯）。多选题漏选、多选、错选均不得分。 记忆要点：井下变压器中性点不直接接地，故无“单相短路”，短路故障有两相短路、三相短路和异相两点接地短路；特征为电流突增、电压下降，校验保护动作系数采用最小两相短路电流。"},{"uid":"m_58","orig_id":58,"topic_id":3,"stem":"下列设备保护类型中，属于胶带输送机的保护有(  )。","options":[["A","过载保护"],["B","堆煤保护"],["C","堵转保护"],["D","急停保护"]],"answer":"ABD","explain":"正确答案是【ABD】（A、过载保护；B、堆煤保护；D、急停保护）。多选题漏选、多选、错选均不得分。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"m_59","orig_id":59,"topic_id":2,"stem":"电缆悬挂符合要求的是（  ）。","options":[["A","可悬挂在供水管上"],["B","电缆上严禁悬挂任何物品"],["C","不应悬挂在压风管或水管上"],["D","电缆可敷设在水管下方"]],"answer":"BC","explain":"正确答案是【BC】（B、电缆上严禁悬挂任何物品；C、不应悬挂在压风管或水管上）。多选题漏选、多选、错选均不得分。 记忆要点：电缆严禁悬挂物品，不能挂在水管/风管上；同侧敷设须在管子上方保持≥0.3m；通信电缆距电力电缆≥0.1m；不同型号电缆须用接线盒、连接器或母线盒连接。"},{"uid":"m_60","orig_id":60,"topic_id":1,"stem":"漏电保护方式主要有(    )。","options":[["A","附加直流电源式"],["B","旁路接地式"],["C","零序电流方向式"],["D","闭锁式"]],"answer":"ABC","explain":"正确答案是【ABC】（A、附加直流电源式；B、旁路接地式；C、零序电流方向式）。多选题漏选、多选、错选均不得分。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"m_61","orig_id":61,"topic_id":1,"stem":"煤矿井下低压供电系统通常用的电压可为(    )。","options":[["A","380V"],["B","1140V"],["C","660V"],["D","127V"],["E","3300V"]],"answer":"ABC","explain":"正确答案是【ABC】（A、380V；B、1140V；C、660V）。多选题漏选、多选、错选均不得分。 记忆要点：《煤矿安全规程》规定井下高压不超过 10000V、低压不超过 1140V（常用380/660/1140V）；采区或工作面采用 3300V 供电时必须制定专门安全措施。"},{"uid":"m_62","orig_id":62,"topic_id":1,"stem":"电气设备长期过载会扩展成(    )故障。","options":[["A","短路"],["B","欠压"],["C","漏电"],["D","断相"]],"answer":"AC","explain":"正确答案是【AC】（A、短路；C、漏电）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_63","orig_id":63,"topic_id":2,"stem":"井下电气设备接线应做到的“三无”为（ ）。","options":[["A","无羊尾巴"],["B","无鸡爪子"],["C","无接地线"],["D","无明接头"]],"answer":"ABD","explain":"正确答案是【ABD】（A、无羊尾巴；B、无鸡爪子；D、无明接头）。多选题漏选、多选、错选均不得分。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"},{"uid":"m_64","orig_id":64,"topic_id":1,"stem":"短路电流的大小与(    )有关。","options":[["A","电动机的额定功率"],["B","电缆的长度"],["C","电缆的截面"],["D","电网电压"],["E","变压器的容量"],["F","电动机的负荷"]],"answer":"BCDE","explain":"正确答案是【BCDE】（B、电缆的长度；C、电缆的截面；D、电网电压；E、变压器的容量）。多选题漏选、多选、错选均不得分。 记忆要点：井下变压器中性点不直接接地，故无“单相短路”，短路故障有两相短路、三相短路和异相两点接地短路；特征为电流突增、电压下降，校验保护动作系数采用最小两相短路电流。（注：本题与多选第53题（原表第54行）同考点，本题原答案为BCDE（含电网电压），第53题原答案为ABC（不含电网电压），背诵时请以本单位机考题库口径为准）"},{"uid":"m_65","orig_id":65,"topic_id":3,"stem":"输送带跑偏的原因有（  ）。","options":[["A","接头不正"],["B","滚筒安装不正"],["C","接煤不正"]],"answer":"ABC","explain":"正确答案是【ABC】（A、接头不正；B、滚筒安装不正；C、接煤不正）。多选题漏选、多选、错选均不得分。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"m_66","orig_id":66,"topic_id":5,"stem":"机电设备运转时，任何人不准碰触、清扫(  )。","options":[["A","旋转部件"],["B","运转部件"],["C","部件外壳"]],"answer":"AB","explain":"正确答案是【AB】（A、旋转部件；B、运转部件）。多选题漏选、多选、错选均不得分。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"m_67","orig_id":67,"topic_id":1,"stem":"（  ）的供电额定电压不得超过127V。","options":[["A","照明"],["B","信号"],["C","手持式电气设备"],["D","电话"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、照明；B、信号；C、手持式电气设备；D、电话）。多选题漏选、多选、错选均不得分。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"m_68","orig_id":68,"topic_id":2,"stem":"电网中电缆连接存在(  )等，这些都是造成单相接地故障的主要原因。","options":[["A","鸡爪子"],["B","毛刺"],["C","羊尾巴"],["D","明接头"],["E","硫化冷补"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、鸡爪子；B、毛刺；C、羊尾巴；D、明接头）。多选题漏选、多选、错选均不得分。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"},{"uid":"m_69","orig_id":69,"topic_id":1,"stem":"采区变电所、移动变电站或者配电点引出的馈电线上有（   ）。","options":[["A","短路"],["B","过负荷"],["C","漏电保护"]],"answer":"ABC","explain":"正确答案是【ABC】（A、短路；B、过负荷；C、漏电保护）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_70","orig_id":70,"topic_id":2,"stem":"电网中电缆连接存在(  )等，这些都是造成单相接地故障的主要原因。","options":[["A","鸡爪子"],["B","毛刺"],["C","羊尾巴"],["D","明接头"],["E","硫化冷补"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、鸡爪子；B、毛刺；C、羊尾巴；D、明接头）。多选题漏选、多选、错选均不得分。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"},{"uid":"m_71","orig_id":71,"topic_id":1,"stem":"井下检修或搬迁电气设备前，通常作业程序包括(  )。","options":[["A","停电"],["B","瓦斯检查"],["C","验电"],["D","放电"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、停电；B、瓦斯检查；C、验电；D、放电）。多选题漏选、多选、错选均不得分。 记忆要点：井下检修作业前须执行停电、瓦斯检查（<1.0%）、验电、放电（高压再挂接地线，且先装接地端后装导体端）；倒闸执行监护制与两票（工作票、操作票）；断电闭锁挂“有人工作，严禁送电”牌。"},{"uid":"m_72","orig_id":72,"topic_id":1,"stem":"中央变电所、供移动变电站的高压开关必须装设有选择性的单相接地保护装置，装设（  ）保护装置。","options":[["A","过负荷"],["B","短路"],["C","欠压"]],"answer":"AB","explain":"正确答案是【AB】（A、过负荷；B、短路）。多选题漏选、多选、错选均不得分。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"m_73","orig_id":73,"topic_id":5,"stem":"井下供电设计要保证（  ）。","options":[["A","先进"],["B","经济"],["C","合理"],["D","可靠"],["E","实用"]],"answer":"ABCD","explain":"正确答案是【ABCD】（A、先进；B、经济；C、合理；D、可靠）。多选题漏选、多选、错选均不得分。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"m_74","orig_id":74,"topic_id":2,"stem":"电缆接头及接线方式和工艺符合要求，无（    ）。","options":[["A","羊尾巴"],["B","鸡爪子"],["C","明接头"],["D","老鼠洞"]],"answer":"ABC","explain":"正确答案是【ABC】（A、羊尾巴；B、鸡爪子；C、明接头）。多选题漏选、多选、错选均不得分。 记忆要点：“三无”指无羊尾巴、无鸡爪子、无明接头；距接线嘴（含五小电器）2m内明线破口为羊尾巴；铠装不装接线盒或不灌绝缘胶露芯线为鸡爪子。"}],"fill":[{"uid":"f_1","orig_id":1,"topic_id":3,"segments":[["t","采煤机运行过程中，滚筒以及机身前后（ "],["a","5米"],["t"," ）范围内架前以及两支架中间严禁有人。"]],"answers":["5米"],"explain":"完整表述：采煤机运行过程中，滚筒以及机身前后（ 【5米】 ）范围内架前以及两支架中间严禁有人。 记忆要点：工作面倾角≥15°须装可靠防滑装置；采煤机运行前后 5m 严禁人；换截齿及滚筒上下 3m 有人须护帮护顶、断电、开隔离开关离合器并闭锁刮板机；掘进机开机/退机/调机前须报警。"},{"uid":"f_2","orig_id":2,"topic_id":3,"segments":[["t","刮板机、转载机、破碎机的启动必须遵守下列顺序：（ "],["a","破碎机→转载机→工溜"],["t"," ），它们各自的启动时间应有一定时间间隔，停机顺序与此相反，急停除外。"]],"answers":["破碎机→转载机→工溜"],"explain":"完整表述：刮板机、转载机、破碎机的启动必须遵守下列顺序：（ 【破碎机→转载机→工溜】 ），它们各自的启动时间应有一定时间间隔，停机顺序与此相反，急停除外。 记忆要点：SGB-630/150C 中 630 为中部槽宽；启机顺序“破碎机→转载机→工溜”（停机相反）；刮板弯曲≤3%、缺少≤2%；信号间距≤15m；推移滞后采煤机 15-20m、弯曲度<18°。"},{"uid":"f_3","orig_id":3,"topic_id":3,"segments":[["t","泵站压力要求达到（ "],["a","31.5Mpa"],["t"," ），乳化液浓度要求达到（ "],["a","3%—5%"],["t"," ）。"]],"answers":["31.5Mpa","3%—5%"],"explain":"完整表述：泵站压力要求达到（ 【31.5Mpa】 ），乳化液浓度要求达到（ 【3%—5%】 ）。 记忆要点：采/掘机内喷雾压力≥2MPa，掘进机外喷雾≥4MPa，喷雾损坏必须停机；乳化液泵站压力 31.5MPa、浓度 3%～5%、配液用水 pH 6～9。"},{"uid":"f_4","orig_id":4,"topic_id":3,"segments":[["t","推移刮板机必须滞后采煤机后滚筒（ "],["a","15－20"],["t"," ）米，且弯曲度要保持在18度以下。"]],"answers":["15－20"],"explain":"完整表述：推移刮板机必须滞后采煤机后滚筒（ 【15－20】 ）米，且弯曲度要保持在18度以下。 记忆要点：SGB-630/150C 中 630 为中部槽宽；启机顺序“破碎机→转载机→工溜”（停机相反）；刮板弯曲≤3%、缺少≤2%；信号间距≤15m；推移滞后采煤机 15-20m、弯曲度<18°。"},{"uid":"f_5","orig_id":5,"topic_id":1,"segments":[["t","（ "],["a","40kW"],["t"," ）及以上的电动机，应采用真空电磁起动器控制。"]],"answers":["40kW"],"explain":"完整表述：（ 【40kW】 ）及以上的电动机，应采用真空电磁起动器控制。 记忆要点：《煤矿安全规程》硬规定：40kW 及以上的电动机必须采用真空电磁启动器控制。"},{"uid":"f_6","orig_id":6,"topic_id":4,"segments":[["t","罐笼和箕斗的（ "],["a","最大提升载荷"],["t"," ）和（ "],["a","最大提升载荷差"],["t"," ）应当在井口公布，严禁超载和超最大载荷差运行。"]],"answers":["最大提升载荷","最大提升载荷差"],"explain":"完整表述：罐笼和箕斗的（ 【最大提升载荷】 ）和（ 【最大提升载荷差】 ）应当在井口公布，严禁超载和超最大载荷差运行。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"f_7","orig_id":7,"topic_id":4,"segments":[["t","每一提升装置，必须装有从（ "],["a","井底信号工"],["t"," ）发给井口信号工和从井口信号工发给（ "],["a","司机"],["t"," ）的信号装置。"]],"answers":["井底信号工","司机"],"explain":"完整表述：每一提升装置，必须装有从（ 【井底信号工】 ）发给井口信号工和从井口信号工发给（ 【司机】 ）的信号装置。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"f_8","orig_id":8,"topic_id":2,"segments":[["t","防爆电气设备到矿验收时，应当检查（ "],["a","产品合格证"],["t"," ）、煤矿矿用产品安全标志，并核查与（ "],["a","安全标志"],["t"," ）审核的一致性。"]],"answers":["产品合格证","安全标志"],"explain":"完整表述：防爆电气设备到矿验收时，应当检查（ 【产品合格证】 ）、煤矿矿用产品安全标志，并核查与（ 【安全标志】 ）审核的一致性。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"f_9","orig_id":9,"topic_id":1,"segments":[["t","在我国，规定一般环境下（ "],["a","36V"],["t"," ）电压是安全电压。"]],"answers":["36V"],"explain":"完整表述：在我国，规定一般环境下（ 【36V】 ）电压是安全电压。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"f_10","orig_id":10,"topic_id":1,"segments":[["t","井下由采区变电所、移动变电站或者配电点引出的馈电线上，必须具有（ "],["a","短路"],["t"," ）、（ "],["a","过负荷"],["t"," ）和（ "],["a","漏电"],["t"," ）保护。"]],"answers":["短路","过负荷","漏电"],"explain":"完整表述：井下由采区变电所、移动变电站或者配电点引出的馈电线上，必须具有（ 【短路】 ）、（ 【过负荷】 ）和（ 【漏电】 ）保护。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"f_11","orig_id":11,"topic_id":5,"segments":[["t","变电硐室长度超过（ "],["a","6"],["t"," ）m 时，必须在硐室的两端各设1个出口。"]],"answers":["6"],"explain":"完整表述：变电硐室长度超过（ 【6】 ）m 时，必须在硐室的两端各设1个出口。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"f_12","orig_id":12,"topic_id":5,"segments":[["t","硐室内各种设备与墙壁之间应当留出（ "],["a","0.5"],["t"," ）m 以上的通道，各种设备之间留出（ "],["a","0.8"],["t"," ）m 以上的通道。"]],"answers":["0.5","0.8"],"explain":"完整表述：硐室内各种设备与墙壁之间应当留出（ 【0.5】 ）m 以上的通道，各种设备之间留出（ 【0.8】 ）m 以上的通道。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。"},{"uid":"f_13","orig_id":13,"topic_id":1,"segments":[["t","安全监控系统必须具备（ "],["a","甲烷电"],["t"," ）闭锁和（ "],["a","风电"],["t"," ）闭锁功能。"]],"answers":["甲烷电","风电"],"explain":"完整表述：安全监控系统必须具备（ 【甲烷电】 ）闭锁和（ 【风电】 ）闭锁功能。 记忆要点：监控系统停电后正常工作≥2h、平均无故障≥800h、传感器稳定性≥15天；便携仪每 15 天调校 1 次；低浓甲烷经>4%冲击须调校或更换；风速传感器前后 10m 无分支拐弯障碍。"},{"uid":"f_14","orig_id":14,"topic_id":6,"segments":[["t","孔的尺寸总是小于轴的尺寸，称（ "],["a","过盈"],["t"," ）配合。"]],"answers":["过盈"],"explain":"完整表述：孔的尺寸总是小于轴的尺寸，称（ 【过盈】 ）配合。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"f_15","orig_id":15,"topic_id":4,"segments":[["t","立井提升容器与提升钢丝绳的连接，应采用（ "],["a","锲形"],["t"," ）连接装置。"]],"answers":["锲形"],"explain":"完整表述：立井提升容器与提升钢丝绳的连接，应采用（ 【锲形】 ）连接装置。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"f_16","orig_id":16,"topic_id":6,"segments":[["t","润滑油最主要的性能指标是（ "],["a","粘度"],["t"," ）。"]],"answers":["粘度"],"explain":"完整表述：润滑油最主要的性能指标是（ 【粘度】 ）。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"f_17","orig_id":17,"topic_id":6,"segments":[["t","要得到正确的机械传动比应采用（ "],["a","齿轮"],["t"," ）传动。"]],"answers":["齿轮"],"explain":"完整表述：要得到正确的机械传动比应采用（ 【齿轮】 ）传动。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"f_18","orig_id":18,"topic_id":2,"segments":[["t","任一组主接地极断开时，井下总接地网上任一保护接地点的接地电阻值，不得超过（ "],["a","2"],["t"," ）Ω。"]],"answers":["2"],"explain":"完整表述：任一组主接地极断开时，井下总接地网上任一保护接地点的接地电阻值，不得超过（ 【2】 ）Ω。 记忆要点：主接地极须在主、副水仓各埋设 1 块，用耐腐蚀钢板制成，面积≥0.75m²、厚度≥5mm。"},{"uid":"f_19","orig_id":19,"topic_id":2,"segments":[["t","低压配电点或装有（ "],["a","3"],["t"," ）台或以上电气设备的地点应装设局部接地极。"]],"answers":["3"],"explain":"完整表述：低压配电点或装有（ 【3】 ）台或以上电气设备的地点应装设局部接地极。 记忆要点：低压配电点或装有 3 台及以上电气设备的地点（及高压电缆接线盒、采区变电所、移变）须装设局部接地极；水沟内钢板面积≥0.6m²、厚度≥3mm。"},{"uid":"f_20","orig_id":20,"topic_id":6,"segments":[["t","电度表是计量（ "],["a","电能"],["t"," ）的仪表。"]],"answers":["电能"],"explain":"完整表述：电度表是计量（ 【电能】 ）的仪表。 记忆要点：热继电器＝过载保护；电流继电器线圈＝匝数少、截面积大；电子保护器过流整定≤额定电流；验电笔手触笔帽金属处；摇表测前断电、空摇 120r/min 指 ∞。"},{"uid":"f_21","orig_id":21,"topic_id":2,"segments":[["t","检漏继电器辅助接地极与局部接地极应有不小于（ "],["a","5"],["t"," ）米的距离。"]],"answers":["5"],"explain":"完整表述：检漏继电器辅助接地极与局部接地极应有不小于（ 【5】 ）米的距离。 记忆要点：漏电会导致人身触电；660V电网动作电阻值为 11kΩ；考虑人体安全电流为 30mA；低压馈电线检漏保护须每天进行 1 次跳闸试验。"},{"uid":"f_22","orig_id":22,"topic_id":6,"segments":[["t","三相交流电的相位差是（ "],["a","120"],["t"," ）°。"]],"answers":["120"],"explain":"完整表述：三相交流电的相位差是（ 【120】 ）°。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"f_23","orig_id":23,"topic_id":1,"segments":[["t","远距离控制线路的额定电压不超过（ "],["a","36"],["t"," ）V。"]],"answers":["36"],"explain":"完整表述：远距离控制线路的额定电压不超过（ 【36】 ）V。 记忆要点：照明、信号、电铃、手持式电气设备、电话额定电压不超过 127V；一般环境安全电压和远距离控制线路额定电压不超过 36V。"},{"uid":"f_24","orig_id":24,"topic_id":2,"segments":[["t","辅助接地母线连接的是：（ "],["a","井下所有电气硐室、配电器及动力电缆金属接线盒"],["t"," ）。"]],"answers":["井下所有电气硐室、配电器及动力电缆金属接线盒"],"explain":"完整表述：辅助接地母线连接的是：（ 【井下所有电气硐室、配电器及动力电缆金属接线盒】 ）。 记忆要点：连接尺寸速记“母线50支线25”——主接地母线用≥50mm²铜线，外壳/铠装连接用≥25mm²铜线；检漏辅助与局部接地极间距≥5m。"},{"uid":"f_25","orig_id":25,"topic_id":2,"segments":[["t","电缆不得超负荷运行，接头温度不得超过（ "],["a","60"],["t"," ）℃。"]],"answers":["60"],"explain":"完整表述：电缆不得超负荷运行，接头温度不得超过（ 【60】 ）℃。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"f_26","orig_id":26,"topic_id":1,"segments":[["t","我国规定漏电闭锁值是漏电动作跳闸值的（ "],["a","2"],["t"," ）倍。"]],"answers":["2"],"explain":"完整表述：我国规定漏电闭锁值是漏电动作跳闸值的（ 【2】 ）倍。 记忆要点：漏电闭锁用于监视“未送电”干线或分支线的对地绝缘状态；我国规定漏电闭锁值是漏电动作跳闸值的 2 倍。"},{"uid":"f_27","orig_id":27,"topic_id":2,"segments":[["t","高压电缆的泄漏和耐压试验，（ "],["a","每年"],["t"," ）应进行一次。"]],"answers":["每年"],"explain":"完整表述：高压电缆的泄漏和耐压试验，（ 【每年】 ）应进行一次。 记忆要点：高压电缆每年做 1 次泄漏和耐压试验，且必须采用直流电流；电缆接头运行温度不得超过 60℃（母线不得超过 70℃）。"},{"uid":"f_28","orig_id":28,"topic_id":2,"segments":[["t","隔爆电气设备隔爆接合面的表面粗糙度不大于（ "],["a","6.3"],["t"," ）um。"]],"answers":["6.3"],"explain":"完整表述：隔爆电气设备隔爆接合面的表面粗糙度不大于（ 【6.3】 ）um。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"f_29","orig_id":29,"topic_id":1,"segments":[["t","过电流保护包括短路保护、过负荷保护和（ "],["a","断相保护"],["t"," ）等。"]],"answers":["断相保护"],"explain":"完整表述：过电流保护包括短路保护、过负荷保护和（ 【断相保护】 ）等。 记忆要点：过电流包括短路、过负荷、断相三大类；过负荷是实际电流超过额定电流且超过允许时间，长期过载会破坏绝缘，最终扩展为短路或漏电故障。"},{"uid":"f_30","orig_id":30,"topic_id":5,"segments":[["t","机电设备综合完好率不低于（ "],["a","90"],["t"," ）%。"]],"answers":["90"],"explain":"完整表述：机电设备综合完好率不低于（ 【90】 ）%。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"f_31","orig_id":31,"topic_id":3,"segments":[["t","胶带输送机道非行人侧不小于（ "],["a","400"],["t"," ）mm。"]],"answers":["400"],"explain":"完整表述：胶带输送机道非行人侧不小于（ 【400】 ）mm。 记忆要点：皮带机头/机尾前后 20m 用不燃材料支护、距巷帮≥0.7m、非行人侧≥400mm；消防砂≥0.2m³；驱动滚筒下风侧 10-15m 设烟雾和 CO 传感器；倾角>16°设防护网。"},{"uid":"f_32","orig_id":32,"topic_id":2,"segments":[["t","井下保护接地系统主要接地极应（ "],["a","分别安装在主、副水仓内"],["t"," ）。"]],"answers":["分别安装在主、副水仓内"],"explain":"完整表述：井下保护接地系统主要接地极应（ 【分别安装在主、副水仓内】 ）。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"f_34","orig_id":34,"topic_id":5,"segments":[["t","煤矿安全生产标准化管理体系等级评定的依据包括（ "],["a","考核总得分；重大灾害防治、专业管理部分得分；安全基础管理部分得分；是否发生生产安全死亡事故及事故发生时间"],["t"," ）。"]],"answers":["考核总得分；重大灾害防治、专业管理部分得分；安全基础管理部分得分；是否发生生产安全死亡事故及事故发生时间"],"explain":"完整表述：煤矿安全生产标准化管理体系等级评定的依据包括（ 【考核总得分；重大灾害防治、专业管理部分得分；安全基础管理部分得分；是否发生生产安全死亡事故及事故发生时间】 ）。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"f_35","orig_id":35,"topic_id":5,"segments":[["t","设备与指标部分考核内容包括（ "],["a","设备证标；设备完好；矿灯完好率；机电事故率"],["t"," ）。"]],"answers":["设备证标；设备完好；矿灯完好率；机电事故率"],"explain":"完整表述：设备与指标部分考核内容包括（ 【设备证标；设备完好；矿灯完好率；机电事故率】 ）。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"f_36","orig_id":36,"topic_id":5,"segments":[["t","煤矿机械部分主要考核的系统有（ "],["a","主要提升（立斜井绞车）系统；主要提升（带式输送机）系统；主要通风机系统；压风系统"],["t"," ）。"]],"answers":["主要提升（立斜井绞车）系统；主要提升（带式输送机）系统；主要通风机系统；压风系统"],"explain":"完整表述：煤矿机械部分主要考核的系统有（ 【主要提升（立斜井绞车）系统；主要提升（带式输送机）系统；主要通风机系统；压风系统】 ）。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"f_37","orig_id":37,"topic_id":4,"segments":[["t","主要提升（立斜井绞车）系统的安全保护装置包括（ "],["a","过卷过放保护；提升容器和载荷保护；防撞梁和托罐装置；通信、信号装置"],["t"," ）。"]],"answers":["过卷过放保护；提升容器和载荷保护；防撞梁和托罐装置；通信、信号装置"],"explain":"完整表述：主要提升（立斜井绞车）系统的安全保护装置包括（ 【过卷过放保护；提升容器和载荷保护；防撞梁和托罐装置；通信、信号装置】 ）。 专题要点：多绳摩擦提升常用4或6根绳；四超件＝超长、超宽、超高、超重；司机离开须施闸、回零、断电。"},{"uid":"f_38","orig_id":38,"topic_id":3,"segments":[["t","主要提升（带式输送机）系统的保护装置有（ "],["a","防滑、防跑偏、防堆煤、防撕裂保护；温度、烟雾监测和自动洒水装置；输送带张紧力下降保护；防逆转装置和制动装置"],["t"," ）。"]],"answers":["防滑、防跑偏、防堆煤、防撕裂保护；温度、烟雾监测和自动洒水装置；输送带张紧力下降保护；防逆转装置和制动装置"],"explain":"完整表述：主要提升（带式输送机）系统的保护装置有（ 【防滑、防跑偏、防堆煤、防撕裂保护；温度、烟雾监测和自动洒水装置；输送带张紧力下降保护；防逆转装置和制动装置】 ）。 记忆要点：皮带打滑保护装在改向滚筒上；胶带“忽左忽右”跑偏是张力不足导致；张紧装置拉力过大是断带原因之一。"},{"uid":"f_39","orig_id":39,"topic_id":5,"segments":[["t","主要通风机系统应具备的功能有（ "],["a","通风机轴承、电动机轴承、电动机定子绕组温度检测和超温报警；振动监测及报警；故障诊断功能；与矿调度室直通电话"],["t"," ）。"]],"answers":["通风机轴承、电动机轴承、电动机定子绕组温度检测和超温报警；振动监测及报警；故障诊断功能；与矿调度室直通电话"],"explain":"完整表述：主要通风机系统应具备的功能有（ 【通风机轴承、电动机轴承、电动机定子绕组温度检测和超温报警；振动监测及报警；故障诊断功能；与矿调度室直通电话】 ）。 记忆要点：备用主扇须 10min 内开动；反风 10min 内改风向且供风量≥正常风量 40%；地面抽采泵房距进风井口/主建筑≥50m，放空管超房顶 3m；通风机静压占比越大克服网路阻力越强。"},{"uid":"f_40","orig_id":40,"topic_id":3,"segments":[["t","工作面倾角在（ "],["a","15°"],["t"," ）以上时，必须有可靠的防滑装置。"]],"answers":["15°"],"explain":"完整表述：工作面倾角在（ 【15°】 ）以上时，必须有可靠的防滑装置。 记忆要点：工作面倾角≥15°须装可靠防滑装置；采煤机运行前后 5m 严禁人；换截齿及滚筒上下 3m 有人须护帮护顶、断电、开隔离开关离合器并闭锁刮板机；掘进机开机/退机/调机前须报警。"},{"uid":"f_41","orig_id":41,"topic_id":4,"segments":[["t","无轨胶轮车的防爆柴油机每（ "],["a","2"],["t"," ）年至少1次大修。"]],"answers":["2"],"explain":"完整表述：无轨胶轮车的防爆柴油机每（ 【2】 ）年至少1次大修。 记忆要点：矿车碰头突出≥100mm；同向两列车距≥100m；道岔钢轨不得低于线路钢轨；固定抱索器猴车最大坡度 28°；胶轮车防爆柴油机每 2 年至少大修 1 次。"},{"uid":"f_42","orig_id":42,"topic_id":4,"segments":[["t","提升速度超过（ "],["a","3m/s"],["t"," ）的提升绞车必须装设限速保护装置。"]],"answers":["3m/s"],"explain":"完整表述：提升速度超过（ 【3m/s】 ）的提升绞车必须装设限速保护装置。 记忆要点：滚筒直径 1.2m 以下称小绞车；提升速度>3m/s 须装限速保护，减速段超过设定值 10% 须自动断电并实施安全制动。"},{"uid":"f_43","orig_id":43,"topic_id":4,"segments":[["t","提升机限速保护规定，当减速段速度超过设定值的（ "],["a","10%"],["t"," ）时，必须能自动断电，且使制动器实施安全制动。"]],"answers":["10%"],"explain":"完整表述：提升机限速保护规定，当减速段速度超过设定值的（ 【10%】 ）时，必须能自动断电，且使制动器实施安全制动。 记忆要点：滚筒直径 1.2m 以下称小绞车；提升速度>3m/s 须装限速保护，减速段超过设定值 10% 须自动断电并实施安全制动。"},{"uid":"f_44","orig_id":44,"topic_id":6,"segments":[["t","减速机内油面应超过大齿轮直径的（ "],["a","1/3"],["t"," ）。"]],"answers":["1/3"],"explain":"完整表述：减速机内油面应超过大齿轮直径的（ 【1/3】 ）。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。（注：原Excel将“1/3”误转为日期01/03/2024，已还原为1/3）"},{"uid":"f_45","orig_id":45,"topic_id":6,"segments":[["t","锅炉的三大安全附件是（ "],["a","压力表"],["t"," ）、（ "],["a","安全阀"],["t"," ）、（ "],["a","水位计"],["t"," ）。"]],"answers":["压力表","安全阀","水位计"],"explain":"完整表述：锅炉的三大安全附件是（ 【压力表】 ）、（ 【安全阀】 ）、（ 【水位计】 ）。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"f_46","orig_id":46,"topic_id":5,"segments":[["t","带油的电气设备必须设在（ "],["a","硐室内"],["t"," ），严禁设（ "],["a","集油坑"],["t"," ）。"]],"answers":["硐室内","集油坑"],"explain":"完整表述：带油的电气设备必须设在（ 【硐室内】 ），严禁设（ 【集油坑】 ）。 记忆要点：变电硐室超 6m 两端各设 1 出口；设备距墙≥0.5m、设备间≥0.8m；出口防火铁门起 5m 不燃支护；中央变电所和主排水泵房地面高于出口底板 0.5m；入口挂“非工作人员禁止入内”。（注：原题库答案如此；按《煤矿安全规程》原意为“必须设在硐室内，严禁设集油坑（指无条件限制时）”或有题干删减，背诵时请以本单位机考口径为准）"},{"uid":"f_47","orig_id":47,"topic_id":1,"segments":[["t","当人体触电电流不超过（ "],["a","30mA"],["t"," ）时为安全电流。"]],"answers":["30mA"],"explain":"完整表述：当人体触电电流不超过（ 【30mA】 ）时为安全电流。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"f_48","orig_id":48,"topic_id":6,"segments":[["t","母线的运行温度不得超过（ "],["a","70℃"],["t"," ）。"]],"answers":["70℃"],"explain":"完整表述：母线的运行温度不得超过（ 【70℃】 ）。 专题要点：矿用变压器无油枕；锅炉三大附件＝压力表、安全阀、水位计；空压机安全阀≤1.1倍；减速机油面>1/3大齿轮直径。"},{"uid":"f_49","orig_id":49,"topic_id":1,"segments":[["t","40KW及以上的电动机，应采用（ "],["a","真空电磁起动器"],["t"," ）控制。"]],"answers":["真空电磁起动器"],"explain":"完整表述：40KW及以上的电动机，应采用（ 【真空电磁起动器】 ）控制。 记忆要点：《煤矿安全规程》硬规定：40kW 及以上的电动机必须采用真空电磁启动器控制。"},{"uid":"f_50","orig_id":50,"topic_id":1,"segments":[["t","倒闸操作必须执行（ "],["a","监护制"],["t"," ），一人操作，一人监护。"]],"answers":["监护制"],"explain":"完整表述：倒闸操作必须执行（ 【监护制】 ），一人操作，一人监护。 记忆要点：井下检修作业前须执行停电、瓦斯检查（<1.0%）、验电、放电（高压再挂接地线，且先装接地端后装导体端）；倒闸执行监护制与两票（工作票、操作票）；断电闭锁挂“有人工作，严禁送电”牌。"},{"uid":"f_51","orig_id":51,"topic_id":1,"segments":[["t","供电系统发生短路故障时，其重要的特征是（ "],["a","电流突然增大和电压下降"],["t"," ）。"]],"answers":["电流突然增大和电压下降"],"explain":"完整表述：供电系统发生短路故障时，其重要的特征是（ 【电流突然增大和电压下降】 ）。 记忆要点：井下变压器中性点不直接接地，故无“单相短路”，短路故障有两相短路、三相短路和异相两点接地短路；特征为电流突增、电压下降，校验保护动作系数采用最小两相短路电流。"},{"uid":"f_52","orig_id":52,"topic_id":1,"segments":[["t","继电保护装置的整定包括（ "],["a","动作电流和动作时间"],["t"," ）的整定。"]],"answers":["动作电流和动作时间"],"explain":"完整表述：继电保护装置的整定包括（ 【动作电流和动作时间】 ）的整定。 记忆要点：供电系统对继电保护有“四性”要求（快速性、选择性、灵敏性、可靠性）；整定包括动作电流和动作时间两项。"},{"uid":"f_53","orig_id":53,"topic_id":6,"segments":[["t","润滑油在移动的时候，油的分子间由于（ "],["a","摩擦"],["t"," ）而产生阻力，使油不能顺利流动，这种阻力大小称粘度。"]],"answers":["摩擦"],"explain":"完整表述：润滑油在移动的时候，油的分子间由于（ 【摩擦】 ）而产生阻力，使油不能顺利流动，这种阻力大小称粘度。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"f_54","orig_id":54,"topic_id":3,"segments":[["t","带式输送机的传动原理是：根据绕性体（ "],["a","摩擦传动"],["t"," ）原理，靠皮带与传动滚筒之间的摩擦力来驱动皮带运行。"]],"answers":["摩擦传动"],"explain":"完整表述：带式输送机的传动原理是：根据绕性体（ 【摩擦传动】 ）原理，靠皮带与传动滚筒之间的摩擦力来驱动皮带运行。 专题要点：下风10-15m设烟雾和CO传感器；机头机尾距巷帮≥0.7m、非行人侧≥400mm；推移刮板机滞后15-20m，弯曲度<18°。"},{"uid":"f_55","orig_id":55,"topic_id":6,"segments":[["t","一个完整的能够正常工作的液压系统，应该由四个主要部分组成，它们分别是（ "],["a","动力元件"],["t"," ）、执行元件、（ "],["a","控制元件"],["t"," ）和辅助装置。"]],"answers":["动力元件","控制元件"],"explain":"完整表述：一个完整的能够正常工作的液压系统，应该由四个主要部分组成，它们分别是（ 【动力元件】 ）、执行元件、（ 【控制元件】 ）和辅助装置。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"f_56","orig_id":56,"topic_id":6,"segments":[["t","轴承按承受载荷方向分，有（ "],["a","向心"],["t"," ）轴承和（ "],["a","推力"],["t"," ）轴承。"]],"answers":["向心","推力"],"explain":"完整表述：轴承按承受载荷方向分，有（ 【向心】 ）轴承和（ 【推力】 ）轴承。 记忆要点：公差＝允许加工误差，孔<轴＝过盈配合；平键工作面＝两侧面；螺钉头数字＝性能等级；齿轮＝啮合传动（保证正确传动比）；锯软料选粗齿锯条。"},{"uid":"f_57","orig_id":57,"topic_id":1,"segments":[["t","矿井应有（ "],["a","两"],["t"," ）回路电源线路。"]],"answers":["两"],"explain":"完整表述：矿井应有（ 【两】 ）回路电源线路。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"f_58","orig_id":58,"topic_id":5,"segments":[["t","容易碰到的、裸露的带电体及机械外露的转动和传动部分必须加装（ "],["a","护罩"],["t"," ）或（ "],["a","遮拦"],["t"," ）等防护装置。"]],"answers":["护罩","遮拦"],"explain":"完整表述：容易碰到的、裸露的带电体及机械外露的转动和传动部分必须加装（ 【护罩】 ）或（ 【遮拦】 ）等防护装置。 专题要点：建设矿井二期双回路、三期永久排水；主扇防爆门防瓦斯/煤尘爆炸气浪；机电三率＝完好率、待修率、事故率。"},{"uid":"f_59","orig_id":59,"topic_id":5,"segments":[["t","五不漏的规定指（ "],["a","不漏油"],["t"," ）、（ "],["a","不漏风"],["t"," ）、不漏水、不漏汽、不漏电。"]],"answers":["不漏油","不漏风"],"explain":"完整表述：五不漏的规定指（ 【不漏油】 ）、（ 【不漏风】 ）、不漏水、不漏汽、不漏电。 记忆要点：管理/装备/培训三并重；完好率≥90%、待修率≤5%、电缆吊挂合格率≥95%、矿灯及防爆合格率 100%；小型电器1台不完扣0.3分，试验不符合1处扣0.5分，失爆/无防爆证不得分。"},{"uid":"f_60","orig_id":60,"topic_id":6,"segments":[["t","表面粗糙度是指加工表面上具有较小（ "],["a","间距和峰谷"],["t"," ）所组成的微观几何形状特性。"]],"answers":["间距和峰谷"],"explain":"完整表述：表面粗糙度是指加工表面上具有较小（ 【间距和峰谷】 ）所组成的微观几何形状特性。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"f_61","orig_id":61,"topic_id":2,"segments":[["t","任一组主接地极断开时，井下总接地网上任一保护接地点的接地电阻值，不得超过（ "],["a","2 Ω"],["t"," ）。"]],"answers":["2 Ω"],"explain":"完整表述：任一组主接地极断开时，井下总接地网上任一保护接地点的接地电阻值，不得超过（ 【2 Ω】 ）。 记忆要点：主接地极须在主、副水仓各埋设 1 块，用耐腐蚀钢板制成，面积≥0.75m²、厚度≥5mm。"},{"uid":"f_62","orig_id":62,"topic_id":6,"segments":[["t","鼠笼异步电动机正常启动电流为额定电流的（ "],["a","5-7"],["t"," ）倍。"]],"answers":["5-7"],"explain":"完整表述：鼠笼异步电动机正常启动电流为额定电流的（ 【5-7】 ）倍。 记忆要点：R=U/I 中导体电阻是固有属性，电流与电阻成反比；旋转磁场转速 60f/P；Y误接△电流大增会温升冒烟；矿用变压器无油枕；三相交流相位差 120°；鼠笼电机启动电流为额定 5-7 倍。"},{"uid":"f_63","orig_id":63,"topic_id":2,"segments":[["t","防爆电气设备和小型防爆电器有（ "],["a","防爆入井检查合格证"],["t"," ）。"]],"answers":["防爆入井检查合格证"],"explain":"完整表述：防爆电气设备和小型防爆电器有（ 【防爆入井检查合格证】 ）。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"f_64","orig_id":64,"topic_id":1,"segments":[["t","供电系统所说的两票指的是（ "],["a","工作票和操作票"],["t"," ）。"]],"answers":["工作票和操作票"],"explain":"完整表述：供电系统所说的两票指的是（ 【工作票和操作票】 ）。 记忆要点：井下检修作业前须执行停电、瓦斯检查（<1.0%）、验电、放电（高压再挂接地线，且先装接地端后装导体端）；倒闸执行监护制与两票（工作票、操作票）；断电闭锁挂“有人工作，严禁送电”牌。"},{"uid":"f_65","orig_id":65,"topic_id":2,"segments":[["t","机电设备必须有产品合格证、煤矿矿用产品安全标志、防爆设备还必须有（ "],["a","防爆合格证"],["t"," ）。"]],"answers":["防爆合格证"],"explain":"完整表述：机电设备必须有产品合格证、煤矿矿用产品安全标志、防爆设备还必须有（ 【防爆合格证】 ）。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"f_66","orig_id":66,"topic_id":2,"segments":[["t","矿用防爆标志符号“d”为（ "],["a","隔爆型"],["t"," ）设备。"]],"answers":["隔爆型"],"explain":"完整表述：矿用防爆标志符号“d”为（ 【隔爆型】 ）设备。 记忆要点：隔爆靠隔爆性+耐爆性；凸凹>5mm失爆，接合面粗糙度≤6.3μm，螺纹≥6扣；密封圈内径差<1.0mm，宽度≥0.7倍护套外径且>10mm；660V电气间隙>10mm；控制/通讯弱电优先本质安全型。"},{"uid":"f_67","orig_id":67,"topic_id":2,"segments":[["t","电缆悬挂点间距，在水平巷道或者倾斜井巷内不得超过（ "],["a","3m"],["t"," ）。"]],"answers":["3m"],"explain":"完整表述：电缆悬挂点间距，在水平巷道或者倾斜井巷内不得超过（ 【3m】 ）。 记忆要点：水平或倾角<30°巷道用吊钩悬挂，间距≤3m；立井或倾角≥30°井巷用夹子、卡箍敷设，间距≤6m。"},{"uid":"f_68","orig_id":68,"topic_id":2,"segments":[["t","高压电缆泄漏和耐压试验每（ "],["a","年"],["t"," ）进行一次测试。"]],"answers":["年"],"explain":"完整表述：高压电缆泄漏和耐压试验每（ 【年】 ）进行一次测试。 记忆要点：高压电缆每年做 1 次泄漏和耐压试验，且必须采用直流电流；电缆接头运行温度不得超过 60℃（母线不得超过 70℃）。"},{"uid":"f_69","orig_id":69,"topic_id":1,"segments":[["t","三项电动机在运行中出现一相断线，由于机械负载不变，电机的工作电流会比正常工作时的工作电流大，从而造成（ "],["a","过电流"],["t"," ）。"]],"answers":["过电流"],"explain":"完整表述：三项电动机在运行中出现一相断线，由于机械负载不变，电机的工作电流会比正常工作时的工作电流大，从而造成（ 【过电流】 ）。 记忆要点：凡流过电气设备和电缆的电流超过额定值都叫过电流，主要包括短路、过负荷和断相三种故障。"},{"uid":"f_70","orig_id":70,"topic_id":1,"segments":[["t","电气设备安装前后测量其绝缘电阻值是否（ "],["a","合格"],["t"," ），使用中是否定期测试电气设备的绝缘。"]],"answers":["合格"],"explain":"完整表述：电气设备安装前后测量其绝缘电阻值是否（ 【合格】 ），使用中是否定期测试电气设备的绝缘。 专题要点：高压≤10000V，低压≤1140V，3300V需专门措施；40kW以上用真空电磁启动器；三大保护不含过负荷；验电放电瓦斯<1.0%。"},{"uid":"f_71","orig_id":71,"topic_id":6,"segments":[["t","空气压缩机安全阀动作压力不得超过额定压力的（ "],["a","1.1"],["t"," ）倍。"]],"answers":["1.1"],"explain":"完整表述：空气压缩机安全阀动作压力不得超过额定压力的（ 【1.1】 ）倍。 记忆要点：气动三大件＝过滤器、减压阀、油雾器；单向阀只许单向流；润滑油主指标＝粘度（单位 mm²/s）；减速机油面>大齿轮直径 1/3；锅炉三大附件＝压力表/安全阀/水位计；空压机安全阀≤1.1倍。"},{"uid":"f_72","orig_id":72,"topic_id":2,"segments":[["t","井下使用的电气设备必须具有（ "],["a","合格"],["t"," ）证、（ "],["a","防爆"],["t"," ）证和（ "],["a","MA"],["t"," ）证。"]],"answers":["合格","防爆","MA"],"explain":"完整表述：井下使用的电气设备必须具有（ 【合格】 ）证、（ 【防爆】 ）证和（ 【MA】 ）证。 专题要点：主接地极0.75m²/5mm、局部0.6m²/3mm；母线铜50mm²、支线25mm²；防爆面粗糙度≤6.3μm，螺纹≥6扣，凹坑>5mm失爆。"},{"uid":"f_74","orig_id":74,"topic_id":1,"segments":[["t","《煤矿安全规程》中规定，所有开关把手在切断电源时都应闭琐，并悬挂（ "],["a","有人工作，严禁送电"],["t"," ）牌，只有执行这项工作的人员，才有权取下此牌并送电。"]],"answers":["有人工作，严禁送电"],"explain":"完整表述：《煤矿安全规程》中规定，所有开关把手在切断电源时都应闭琐，并悬挂（ 【有人工作，严禁送电】 ）牌，只有执行这项工作的人员，才有权取下此牌并送电。 记忆要点：井下检修作业前须执行停电、瓦斯检查（<1.0%）、验电、放电（高压再挂接地线，且先装接地端后装导体端）；倒闸执行监护制与两票（工作票、操作票）；断电闭锁挂“有人工作，严禁送电”牌。"}]}};
+
+const STORAGE_KEY = "coal_mine_em_exam_v2";
+const OLD_STORAGE_KEY = "coal_mine_em_exam_v1";
+
+const TOPIC_MAP = {};
+EXAM_DATA.topics.forEach(t => { TOPIC_MAP[t.id] = t; });
+
+const ITEM_MAP = {};
+["single", "multi", "fill"].forEach(type => {
+  EXAM_DATA.pool[type].forEach(q => {
+    ITEM_MAP[q.uid] = Object.assign({ type }, q);
+  });
+});
+const ALL_UIDS = Object.keys(ITEM_MAP);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateRandomPaperUids() {
+  return {
+    single: shuffle(EXAM_DATA.pool.single).slice(0, 50).map(q => q.uid),
+    multi: shuffle(EXAM_DATA.pool.multi).slice(0, 25).map(q => q.uid),
+    fill: shuffle(EXAM_DATA.pool.fill).slice(0, 25).map(q => q.uid)
+  };
+}
+
+function defaultPaperState(withRandomUids = false) {
+  return {
+    answers: {},
+    overrides: {},
+    expandedExplain: {}, // uid -> true（答对题手动展开解析）
+    submitted: false,
+    elapsedSec: 0,
+    customUids: withRandomUids ? generateRandomPaperUids() : null
+  };
+}
+
+function loadState() {
+  let wrongBook = [];
+  let history = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        devicePref: p.devicePref || "auto",
+        exam: p.exam || defaultPaperState(true),
+        wrongSession: p.wrongSession || defaultPaperState(false),
+        wrongBook: Array.isArray(p.wrongBook) ? p.wrongBook.filter(id => ITEM_MAP[id]) : [],
+        history: Array.isArray(p.history) ? p.history : [],
+        drill: Object.assign({
+          typeFilter: "all",
+          topicFilter: 0,
+          done: 0,
+          right: 0,
+          currentUid: null,
+          answer: null,
+          checked: false,
+          override: null,
+          recentUids: []
+        }, p.drill || {})
+      };
+    }
+    // 兼容迁移旧版错题本与历史记录
+    const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
+    if (oldRaw) {
+      const op = JSON.parse(oldRaw);
+      if (Array.isArray(op.wrongBook)) wrongBook = op.wrongBook.filter(id => ITEM_MAP[id]);
+      if (Array.isArray(op.history)) history = op.history;
+    }
+  } catch (e) {}
+  return {
+    devicePref: "auto",
+    exam: defaultPaperState(true),
+    wrongSession: defaultPaperState(false),
+    wrongBook,
+    history,
+    drill: {
+      typeFilter: "all",
+      topicFilter: 0,
+      done: 0,
+      right: 0,
+      currentUid: null,
+      answer: null,
+      checked: false,
+      override: null,
+      recentUids: []
+    }
+  };
+}
+
+let state = loadState();
+let currentMode = "exam"; // exam | drill | wrong_book
+let currentFilter = "all";
+let selectedTopicForRhyme = null;
+let timerHandle = null;
+
+/* ========== 自动识别手机端 / 电脑端 ========== */
+function detectAutoDevice() {
+  const ua = navigator.userAgent || "";
+  const isMobileUA = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|HarmonyOS/i.test(ua);
+  const isNarrow = window.innerWidth <= 768;
+  const isTouchSmall = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 900;
+  return (isMobileUA || isNarrow || isTouchSmall) ? "mobile" : "desktop";
+}
+
+function getEffectiveDevice() {
+  if (state.devicePref === "mobile" || state.devicePref === "desktop") return state.devicePref;
+  return detectAutoDevice();
+}
+
+function isMobileView() {
+  return getEffectiveDevice() === "mobile";
+}
+
+function applyDeviceClass() {
+  const dev = getEffectiveDevice();
+  document.body.classList.toggle("device-mobile", dev === "mobile");
+  document.body.classList.toggle("device-desktop", dev === "desktop");
+  const btn = document.getElementById("deviceToggleBtn");
+  if (btn) {
+    const prefTag = state.devicePref === "auto" ? "自动" : "手动";
+    btn.textContent = dev === "mobile" ? `📱 手机版(${prefTag})` : `💻 电脑版(${prefTag})`;
+    btn.title = "点击在自动识别 / 手机版 / 电脑版之间切换";
+  }
+  if (dev !== "mobile") closeSheetDrawer();
+}
+
+function openSheetDrawer() {
+  document.getElementById("sidebarPanel").classList.add("drawer-open");
+  document.getElementById("sheetBackdrop").classList.add("show");
+}
+
+function closeSheetDrawer() {
+  document.getElementById("sidebarPanel").classList.remove("drawer-open");
+  document.getElementById("sheetBackdrop").classList.remove("show");
+}
+
+function renderMobileBottomBar() {
+  const bar = document.getElementById("mobileBottomBar");
+  if (!bar) return;
+  if (currentMode === "drill") {
+    const it = state.drill.currentUid ? ITEM_MAP[state.drill.currentUid] : null;
+    if (!it) { bar.innerHTML = ""; return; }
+    if (!state.drill.checked) {
+      bar.innerHTML = `
+        <button class="mb-btn-sub" data-action="drill-next">跳过/换题</button>
+        ${it.type === "single"
+          ? `<span style="flex:1;text-align:center;font-size:13px;color:#64748b;">点击选项即判分 · 左滑换题</span>`
+          : `<button class="mb-btn-main" style="background:#16a34a;color:#fff;" data-action="drill-submit">提交本题</button>`
+        }`;
+    } else {
+      bar.innerHTML = `<button class="mb-btn-main" style="background:#0f4c81;color:#fff;" data-action="drill-next">下一题（随机抽取） →</button>`;
+    }
+    return;
+  }
+
+  const paper = getActivePaperItems();
+  const pState = activePaperState();
+  const allItems = paper.single.concat(paper.multi, paper.fill);
+  if (!allItems.length) {
+    bar.innerHTML = `<button class="mb-btn-main" style="background:#0f4c81;color:#fff;" data-mode-jump="drill">去随机练习</button>`;
+    return;
+  }
+  const answeredCount = allItems.filter(it => isAnsweredVal(it, pState.answers[it.uid])).length;
+  const timeStr = formatTime(pState.elapsedSec || 0);
+  if (!pState.submitted) {
+    bar.innerHTML = `
+      <button class="mb-sheet-btn" id="mbSheetOpenBtn"><span>📋 答题卡 ${answeredCount}/${allItems.length}</span><small id="mbTimerTxt">${timeStr}</small></button>
+      ${currentMode === "exam" ? `<button class="mb-btn-sub" id="mbNewBtn">换新卷</button>` : ""}
+      <button class="mb-btn-main" style="background:#16a34a;color:#fff;" id="mbSubmitBtn">立即交卷</button>`;
+  } else {
+    bar.innerHTML = `
+      <button class="mb-sheet-btn" id="mbSheetOpenBtn"><span>📋 答题卡 ${answeredCount}/${allItems.length}</span><small>已交卷</small></button>
+      <button class="mb-btn-sub" id="mbFilterWrongBtn">只看错题</button>
+      <button class="mb-btn-main" style="background:#2563eb;color:#fff;" id="mbTopReportBtn">看报告</button>`;
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function activePaperState() {
+  return currentMode === "wrong_book" ? state.wrongSession : state.exam;
+}
+
+function getActivePaperItems() {
+  if (currentMode === "wrong_book") {
+    const s = [], m = [], f = [];
+    state.wrongBook.forEach(uid => {
+      const it = ITEM_MAP[uid];
+      if (!it) return;
+      if (it.type === "single") s.push(it);
+      else if (it.type === "multi") m.push(it);
+      else f.push(it);
+    });
+    return { label: "错题本重练", single: s, multi: m, fill: f };
+  }
+  if (!state.exam.customUids) {
+    state.exam.customUids = generateRandomPaperUids();
+    saveState();
+  }
+  return {
+    label: "随机模拟试卷",
+    single: state.exam.customUids.single.map(id => ITEM_MAP[id]).filter(Boolean),
+    multi: state.exam.customUids.multi.map(id => ITEM_MAP[id]).filter(Boolean),
+    fill: state.exam.customUids.fill.map(id => ITEM_MAP[id]).filter(Boolean)
+  };
+}
+
+/* ========== 填空智能宽松判分 ========== */
+function normalizeToken(str) {
+  let s = String(str || "").trim().toLowerCase();
+  s = s.replace(/\s+/g, "");
+  s = s.replace(/[，、。；;:,：]/g, "");
+  s = s.replace(/[－—–~～]/g, "-");
+  s = s.replace(/[（()）\[\]【】]/g, "");
+  s = s.replace(/ω|欧姆|欧/g, "");
+  s = s.replace(/℃|摄氏度/g, "");
+  s = s.replace(/°|度/g, "");
+  s = s.replace(/mpa|兆帕/g, "");
+  s = s.replace(/kw|千瓦/g, "");
+  s = s.replace(/ma|毫安/g, "");
+  s = s.replace(/m\/s/g, "");
+  s = s.replace(/um|μm/g, "");
+  s = s.replace(/mm|cm|m|米/g, "");
+  s = s.replace(/%/g, "");
+  s = s.replace(/每年/g, "年");
+  s = s.replace(/伏|v$/g, "");
+  s = s.replace(/秒|s$/g, "");
+  s = s.replace(/工溜|刮板输送机|刮板机/g, "工溜");
+  s = s.replace(/→|->|—>|>/g, "->");
+  s = s.replace(/锲/g, "楔");
+  return s;
+}
+
+function judgeFillSingle(userVal, stdVal) {
+  const uRaw = String(userVal || "").trim();
+  const sRaw = String(stdVal || "").trim();
+  if (!uRaw) return false;
+  if (uRaw === sRaw) return true;
+
+  if (sRaw.includes("；") || sRaw.length >= 22) {
+    const clauses = sRaw.split(/[；;、，,]+/).map(x => x.trim()).filter(Boolean);
+    if (clauses.length >= 2) {
+      let hit = 0;
+      const uNorm = uRaw.toLowerCase().replace(/\s+/g, "");
+      clauses.forEach(c => {
+        const cn = c.toLowerCase().replace(/\s+/g, "");
+        if (uNorm.includes(cn) || (cn.length >= 4 && uNorm.includes(cn.slice(0, 4)))) hit++;
+      });
+      return hit / clauses.length >= 0.6;
+    }
+  }
+
+  const uN = normalizeToken(uRaw);
+  const sN = normalizeToken(sRaw);
+  if (!uN) return false;
+  if (uN === sN) return true;
+  const stripWords = t => t.replace(/^(每|不小于|不超过|达到)/, "").replace(/(保护|装置|设备|配合|传动|控制|制度|证|型)$/g, "");
+  if (stripWords(uN) && stripWords(uN) === stripWords(sN)) return true;
+  if ((sRaw === "年" || sRaw === "每年") && ["1年", "一年", "每年", "年"].includes(uRaw)) return true;
+  if (sRaw === "两" && ["2", "二", "两"].includes(uRaw)) return true;
+  return false;
+}
+
+function judgeItem(item, ans, overrideVal) {
+  if (item.type === "single") {
+    const u = String(ans || "").toUpperCase();
+    return { answered: !!u, correct: u === item.answer, userDisplay: u || "未作答", stdDisplay: item.answer, hasOverride: false };
+  }
+  if (item.type === "multi") {
+    const u = String(ans || "").split("").filter(Boolean).sort().join("");
+    return { answered: !!u, correct: u === item.answer, userDisplay: u || "未作答", stdDisplay: item.answer, hasOverride: false };
+  }
+  const arr = Array.isArray(ans) ? ans : [];
+  const answered = arr.some(v => String(v || "").trim().length > 0);
+  const stdDisplay = item.answers.join(" / ");
+  const userDisplay = answered ? arr.map(v => String(v || "").trim() || "（空）").join(" / ") : "未作答";
+  let autoCorrect = false;
+  if (answered) autoCorrect = item.answers.every((std, i) => judgeFillSingle(arr[i] || "", std));
+  const hasOverride = (overrideVal === true || overrideVal === false);
+  return { answered, correct: hasOverride ? overrideVal : autoCorrect, autoCorrect, hasOverride, userDisplay, stdDisplay };
+}
+
+function isAnsweredVal(item, ans) {
+  if (item.type === "fill") return Array.isArray(ans) && ans.some(v => String(v || "").trim().length > 0);
+  return !!ans && String(ans).length > 0;
+}
+
+function formatTime(sec) {
+  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function startTimer() {
+  if (timerHandle) clearInterval(timerHandle);
+  timerHandle = setInterval(() => {
+    if (currentMode === "drill") return;
+    const pState = activePaperState();
+    if (pState.submitted) return;
+    pState.elapsedSec = (pState.elapsedSec || 0) + 1;
+    const tStr = formatTime(pState.elapsedSec);
+    document.getElementById("timerPill").textContent = "用时 " + tStr;
+    const mbTimer = document.getElementById("mbTimerTxt");
+    if (mbTimer) mbTimer.textContent = tStr;
+    if (pState.elapsedSec % 5 === 0) saveState();
+  }, 1000);
+}
+
+function addToWrongBook(uid) {
+  if (!state.wrongBook.includes(uid)) {
+    state.wrongBook.push(uid);
+  }
+}
+
+function updateWrongBadge() {
+  document.getElementById("wrongCountBadge").textContent = state.wrongBook.length;
+}
+
+function renderExplainBox(item, isCorrect) {
+  const t = TOPIC_MAP[item.topic_id];
+  const cls = isCorrect ? "explain-box ok-exp" : "explain-box";
+  const title = isCorrect ? "✓ 题目解析（答对了，巩固一下）" : "✗ 答错了 · 题目解析";
+  const rhymeLine = t ? t.rhyme_lines.join("  ") : "";
+  return `
+    <div class="${cls}">
+      <div class="explain-title">${title}</div>
+      <div>${escapeHtml(item.explain)}</div>
+      ${t ? `<div class="explain-rhyme"><b>★ ${escapeHtml(t.rhyme_title)}：</b>${escapeHtml(rhymeLine)}</div>` : ""}
+    </div>`;
+}
+
+/* ========== 随机单题练习逻辑 ========== */
+function getDrillCandidateUids() {
+  const tf = state.drill.typeFilter;
+  const top = Number(state.drill.topicFilter || 0);
+  return ALL_UIDS.filter(uid => {
+    const it = ITEM_MAP[uid];
+    if (tf !== "all" && it.type !== tf) return false;
+    if (top > 0 && it.topic_id !== top) return false;
+    return true;
+  });
+}
+
+function pickNextDrillQuestion(forceNew = true) {
+  const candidates = getDrillCandidateUids();
+  if (!candidates.length) {
+    state.drill.currentUid = null;
+    saveState();
+    return;
+  }
+  if (!forceNew && state.drill.currentUid && candidates.includes(state.drill.currentUid)) {
+    return;
+  }
+  const recentSet = new Set(state.drill.recentUids || []);
+  let fresh = candidates.filter(uid => !recentSet.has(uid));
+  if (!fresh.length) {
+    state.drill.recentUids = [];
+    fresh = candidates.filter(uid => uid !== state.drill.currentUid);
+    if (!fresh.length) fresh = candidates;
+  }
+  const chosen = fresh[Math.floor(Math.random() * fresh.length)];
+  state.drill.currentUid = chosen;
+  state.drill.answer = ITEM_MAP[chosen].type === "fill" ? [] : "";
+  state.drill.checked = false;
+  state.drill.override = null;
+  state.drill.recentUids = (state.drill.recentUids || []).concat([chosen]).slice(-Math.min(40, Math.floor(candidates.length * 0.6)));
+  saveState();
+}
+
+function finalizeDrillJudgment() {
+  const it = ITEM_MAP[state.drill.currentUid];
+  if (!it || state.drill.checked) return;
+  const j = judgeItem(it, state.drill.answer, null);
+  state.drill.checked = true;
+  state.drill.done++;
+  if (j.correct) state.drill.right++;
+  else addToWrongBook(it.uid);
+  saveState();
+  renderAll();
+}
+
+function renderDrillMode() {
+  document.getElementById("mainLayout").classList.add("single-col");
+  document.getElementById("sidebarPanel").style.display = "none";
+  document.getElementById("resultPanel").classList.remove("show");
+  document.getElementById("bottomSubmitWrap").style.display = "none";
+  document.getElementById("timerPill").style.display = "none";
+  document.getElementById("progPill").style.display = "none";
+  document.getElementById("newRandomBtn").style.display = "none";
+  document.getElementById("resetBtn").style.display = "none";
+  document.getElementById("submitBtn").style.display = "none";
+
+  pickNextDrillQuestion(false);
+  const candidates = getDrillCandidateUids();
+  const acc = state.drill.done ? Math.round((state.drill.right / state.drill.done) * 100) : 0;
+
+  let html = `
+    <div class="card">
+      <div class="drill-toolbar">
+        <div class="drill-filters">
+          <span style="font-weight:700;color:#1b365d;font-size:13px;">抽题范围：</span>
+          <select id="drillTypeSelect">
+            <option value="all" ${state.drill.typeFilter === "all" ? "selected" : ""}>全部题型（341题）</option>
+            <option value="single" ${state.drill.typeFilter === "single" ? "selected" : ""}>仅单选题（196题）</option>
+            <option value="multi" ${state.drill.typeFilter === "multi" ? "selected" : ""}>仅多选题（73题）</option>
+            <option value="fill" ${state.drill.typeFilter === "fill" ? "selected" : ""}>仅填空题（72题）</option>
+          </select>
+          <select id="drillTopicSelect">
+            <option value="0" ${Number(state.drill.topicFilter) === 0 ? "selected" : ""}>全部六大专题</option>
+            ${EXAM_DATA.topics.map(t => `<option value="${t.id}" ${Number(state.drill.topicFilter) === t.id ? "selected" : ""}>${escapeHtml(t.short)}</option>`).join("")}
+          </select>
+          <span style="font-size:12px;color:#64748b;">池内 ${candidates.length} 题</span>
+        </div>
+        <div class="drill-stats">
+          <span>已练 <b>${state.drill.done}</b> 题</span>
+          <span style="color:#059669;">答对 <b>${state.drill.right}</b></span>
+          <span style="color:#dc2626;">答错 <b>${state.drill.done - state.drill.right}</b></span>
+          <span>正确率 <b>${acc}%</b></span>
+          <button class="btn btn-outline btn-sm" data-action="drill-reset-stats">清零统计</button>
+        </div>
+      </div>
+    </div>`;
+
+  const it = state.drill.currentUid ? ITEM_MAP[state.drill.currentUid] : null;
+  if (!it) {
+    html += `<div class="card empty-state"><h3>当前筛选条件下没有题目</h3><p>请换一个题型或专题试试。</p></div>`;
+    document.getElementById("contentContainer").innerHTML = html;
+    bindDrillSelects();
+    return;
+  }
+
+  const typeLabel = it.type === "single" ? "单选题" : it.type === "multi" ? "多选题" : "填空题";
+  const tName = TOPIC_MAP[it.topic_id] ? TOPIC_MAP[it.topic_id].name : "";
+  const checked = state.drill.checked;
+  const judged = checked ? judgeItem(it, state.drill.answer, state.drill.override) : null;
+  const cardCls = `card drill-card ${it.type}` + (checked ? (judged.correct ? " correct" : " wrong") : "");
+
+  html += `<div class="${cardCls}">`;
+  html += `<div class="drill-meta">
+    <div>
+      <span class="type-badge ${it.type}">${typeLabel}</span>
+      <span class="q-topic-pill" style="margin-left:8px;">${escapeHtml(tName)}</span>
+    </div>
+    <span style="font-size:12px;color:#64748b;">原题库 #${it.orig_id}</span>
+  </div>`;
+
+  if (it.type === "single" || it.type === "multi") {
+    const picked = String(state.drill.answer || "");
+    const maxLen = Math.max(...it.options.map(o => o[1].length), 0);
+    const vertical = maxLen > 16 || it.type === "multi";
+    html += `<div class="drill-stem">${escapeHtml(it.stem)}</div>`;
+    html += `<div class="opt-list ${vertical ? "vertical" : ""}">`;
+    it.options.forEach(([letter, text]) => {
+      const isPicked = picked.includes(letter);
+      let oCls = "opt-item";
+      if (checked) {
+        const isStd = it.answer.includes(letter);
+        if (isStd) oCls += " opt-right";
+        else if (isPicked && !isStd) oCls += " opt-wrong-pick";
+      } else if (isPicked) {
+        oCls += " selected";
+      }
+      html += `<div class="${oCls}" data-action="drill-pick" data-letter="${letter}">
+        <span class="opt-badge">${letter}</span><span>${escapeHtml(text)}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  } else {
+    const arr = Array.isArray(state.drill.answer) ? state.drill.answer : [];
+    let bIdx = 0;
+    let stemHtml = "";
+    it.segments.forEach(([kind, val]) => {
+      if (kind === "t") stemHtml += escapeHtml(val);
+      else {
+        const wide = val.length >= 14 ? " wide" : "";
+        stemHtml += `<input class="blank-input${wide}" id="drillBlank_${bIdx}" data-drill-blank="${bIdx}" type="text" value="${escapeHtml(arr[bIdx] || "")}" placeholder="输入答案" ${checked ? "disabled" : ""}>`;
+        bIdx++;
+      }
+    });
+    html += `<div class="drill-stem">${stemHtml}</div>`;
+  }
+
+  // 操作按钮栏
+  html += `<div class="drill-actions${checked ? " show-post" : ""}">`;
+  if (!checked) {
+    if (it.type === "single") {
+      html += `<span style="font-size:12.5px;color:#64748b;">提示：点击任意选项立即判分</span>`;
+    } else {
+      html += `<button class="btn btn-submit" data-action="drill-submit">提交本题（Enter）</button>`;
+    }
+    html += `<button class="btn btn-outline" data-action="drill-next">跳过 / 换一题</button>`;
+  } else {
+    html += `<span style="font-weight:700;color:${judged.correct ? "#059669" : "#dc2626"};">
+      ${judged.correct ? "✓ 回答正确！" : `✗ 回答错误！（你的答案：${escapeHtml(judged.userDisplay)} ｜ 标准答案：${escapeHtml(judged.stdDisplay)}）`}
+    </span>`;
+    if (it.type === "fill") {
+      html += `<button class="btn btn-outline btn-sm" data-action="drill-override" data-val="true">${judged.correct ? "✓ 已判对" : "改判为对"}</button>`;
+      html += `<button class="btn btn-outline btn-sm" data-action="drill-override" data-val="false">${!judged.correct ? "✗ 已判错" : "改判为错"}</button>`;
+    }
+    html += `<button class="btn btn-primary" data-action="drill-next" style="margin-left:auto;">下一题（随机抽取 · Enter） →</button>`;
+  }
+  html += `</div>`;
+
+  // 答错自动展开解析；答对也可显示解析
+  if (checked) {
+    html += renderExplainBox(it, judged.correct);
+  }
+  html += `</div>`;
+
+  document.getElementById("contentContainer").innerHTML = html;
+  bindDrillSelects();
+  if (!checked && it.type === "fill") {
+    const first = document.getElementById("drillBlank_0");
+    if (first) first.focus();
+  }
+}
+
+function bindDrillSelects() {
+  const ts = document.getElementById("drillTypeSelect");
+  const ps = document.getElementById("drillTopicSelect");
+  if (ts) ts.addEventListener("change", () => {
+    state.drill.typeFilter = ts.value;
+    pickNextDrillQuestion(true);
+    renderAll();
+  });
+  if (ps) ps.addEventListener("change", () => {
+    state.drill.topicFilter = Number(ps.value);
+    pickNextDrillQuestion(true);
+    renderAll();
+  });
+}
+
+/* ========== 考试 / 错题本模式渲染 ========== */
+function renderExamOrWrongMode() {
+  document.getElementById("mainLayout").classList.remove("single-col");
+  document.getElementById("sidebarPanel").style.display = "";
+  document.getElementById("timerPill").style.display = "";
+  document.getElementById("progPill").style.display = "";
+  document.getElementById("resetBtn").style.display = "";
+  document.getElementById("newRandomBtn").style.display = currentMode === "exam" ? "" : "none";
+
+  const paper = getActivePaperItems();
+  const pState = activePaperState();
+  const allItems = paper.single.concat(paper.multi, paper.fill);
+
+  document.getElementById("timerPill").textContent = "用时 " + formatTime(pState.elapsedSec || 0);
+  document.getElementById("submitBtn").style.display = (allItems.length && !pState.submitted) ? "" : "none";
+  document.getElementById("bottomSubmitWrap").style.display = (allItems.length && !pState.submitted) ? "" : "none";
+
+  const container = document.getElementById("contentContainer");
+  if (!allItems.length) {
+    container.innerHTML = `
+      <div class="card empty-state">
+        <h3>错题本目前是空的</h3>
+        <p>在「随机模拟考试」交卷或「随机题目练习」答错后，错题会自动收录到这里，方便集中重练。</p>
+        <button class="btn btn-primary" data-mode-jump="drill">去随机练习</button>
+        <button class="btn btn-outline" data-mode-jump="exam" style="margin-left:8px;">去随机模拟考试</button>
+      </div>`;
+    document.getElementById("resultPanel").classList.remove("show");
+    document.getElementById("sheetBody").innerHTML = "";
+    document.getElementById("progPill").textContent = "已答 0/0";
+    document.getElementById("sheetSummary").textContent = "0 / 0";
+    return;
+  }
+
+  let html = "";
+  const buildSection = (type, title, items) => {
+    if (!items.length) return;
+    html += `<div class="section-hdr ${type}"><span>${title}</span><span style="font-size:12.5px;font-weight:500;">共 ${items.length} 题</span></div>`;
+    items.forEach((item, idx) => {
+      const no = idx + 1;
+      const tName = TOPIC_MAP[item.topic_id] ? TOPIC_MAP[item.topic_id].short : "";
+      const ans = pState.answers[item.uid];
+      const ov = Object.prototype.hasOwnProperty.call(pState.overrides, item.uid) ? pState.overrides[item.uid] : null;
+      const judged = pState.submitted ? judgeItem(item, ans, ov) : null;
+      const ansd = isAnsweredVal(item, ans);
+      let cls = `q-card ${type}`;
+      if (pState.submitted) cls += judged.correct ? " correct" : " wrong";
+      else if (ansd) cls += " answered";
+      if (currentFilter === "unanswered" && ansd) cls += " hidden";
+      if (currentFilter === "wrong" && (!pState.submitted || judged.correct)) cls += " hidden";
+
+      html += `<div class="${cls}" id="card_${item.uid}" data-uid="${item.uid}">`;
+      if (type === "single" || type === "multi") {
+        const picked = String(ans || "");
+        const maxLen = Math.max(...item.options.map(o => o[1].length), 0);
+        const totalLen = item.options.reduce((a, o) => a + o[1].length, 0);
+        const vertical = (maxLen > 18 || totalLen > 52);
+        html += `<div class="q-stem"><span class="q-no">${no}.</span>${escapeHtml(item.stem)}<span class="q-topic-pill">${escapeHtml(tName)}</span></div>`;
+        html += `<div class="opt-list ${vertical ? "vertical" : ""}">`;
+        item.options.forEach(([letter, text]) => {
+          const isPicked = picked.includes(letter);
+          let oCls = "opt-item";
+          if (pState.submitted) {
+            const isStd = item.answer.includes(letter);
+            if (isStd) oCls += " opt-right";
+            else if (isPicked && !isStd) oCls += " opt-wrong-pick";
+          } else if (isPicked) oCls += " selected";
+          html += `<div class="${oCls}" data-action="pick" data-uid="${item.uid}" data-type="${type}" data-letter="${letter}">
+            <span class="opt-badge">${letter}</span><span>${escapeHtml(text)}</span>
+          </div>`;
+        });
+        html += `</div>`;
+      } else {
+        const arr = Array.isArray(ans) ? ans : [];
+        let bIdx = 0;
+        let stemHtml = "";
+        item.segments.forEach(([kind, val]) => {
+          if (kind === "t") stemHtml += escapeHtml(val);
+          else {
+            const wide = val.length >= 14 ? " wide" : "";
+            stemHtml += `<input class="blank-input${wide}" type="text" data-uid="${item.uid}" data-blank="${bIdx}" value="${escapeHtml(arr[bIdx] || "")}" placeholder="输入答案" ${pState.submitted ? "disabled" : ""}>`;
+            bIdx++;
+          }
+        });
+        html += `<div class="q-stem"><span class="q-no">${no}.</span>${stemHtml}<span class="q-topic-pill">${escapeHtml(tName)}</span></div>`;
+      }
+
+      if (pState.submitted) {
+        const overrideTag = (type === "fill" && judged.hasOverride) ? "（已复核）" : "";
+        const expOpen = !judged.correct || !!(pState.expandedExplain && pState.expandedExplain[item.uid]);
+        html += `<div class="feedback">
+          <div>你的答案：<span class="${judged.correct ? "fb-ans-ok" : "fb-ans-user"}">${escapeHtml(judged.userDisplay)}</span>${overrideTag}
+          &nbsp;｜&nbsp;标准答案：<span class="fb-ans-ok">${escapeHtml(judged.stdDisplay)}</span></div>
+          <div class="fb-actions">
+            ${type === "fill" ? `
+              <button class="btn btn-outline btn-sm" data-action="override" data-uid="${item.uid}" data-val="true">${judged.correct ? "✓ 判对" : "改判为对"}</button>
+              <button class="btn btn-outline btn-sm" data-action="override" data-uid="${item.uid}" data-val="false">${!judged.correct ? "✗ 判错" : "改判为错"}</button>
+            ` : ""}
+            ${judged.correct ? `<button class="btn btn-outline btn-sm" data-action="toggle-exp" data-uid="${item.uid}">${expOpen ? "收起解析" : "查看解析"}</button>` : ""}
+            ${currentMode === "wrong_book" && judged.correct ? `<button class="btn btn-primary btn-sm" data-action="remove-wrong" data-uid="${item.uid}">移出错题本</button>` : ""}
+          </div>
+        </div>`;
+        if (expOpen) {
+          html += renderExplainBox(item, judged.correct);
+        }
+      }
+      html += `</div>`;
+    });
+  };
+
+  buildSection("single", "一、单选题（每题 1 分）", paper.single);
+  buildSection("multi", "二、多选题（每题 1 分；多选、错选、漏选均不得分）", paper.multi);
+  buildSection("fill", "三、填空题（每题 1 分；支持宽松判分与手动复核）", paper.fill);
+  container.innerHTML = html;
+
+  renderProgressAndSheet(paper, pState);
+  renderResultPanel(paper, pState);
+}
+
+function renderProgressAndSheet(paper, pState) {
+  const allItems = paper.single.concat(paper.multi, paper.fill);
+  const answeredCount = allItems.filter(it => isAnsweredVal(it, pState.answers[it.uid])).length;
+  document.getElementById("progPill").textContent = `已答 ${answeredCount}/${allItems.length}`;
+  document.getElementById("sheetSummary").textContent = `${answeredCount} / ${allItems.length}`;
+
+  let sHtml = "";
+  const drawGroup = (label, items) => {
+    if (!items.length) return;
+    sHtml += `<div class="sheet-grp-lbl">${label}（${items.length}）</div><div class="sheet-grid">`;
+    items.forEach((it, idx) => {
+      let cls = "sheet-dot";
+      if (pState.submitted) {
+        const ov = Object.prototype.hasOwnProperty.call(pState.overrides, it.uid) ? pState.overrides[it.uid] : null;
+        cls += judgeItem(it, pState.answers[it.uid], ov).correct ? " correct" : " wrong";
+      } else if (isAnsweredVal(it, pState.answers[it.uid])) cls += " answered";
+      sHtml += `<div class="${cls}" data-jump="${it.uid}">${idx + 1}</div>`;
+    });
+    sHtml += `</div>`;
+  };
+  drawGroup("单选题", paper.single);
+  drawGroup("多选题", paper.multi);
+  drawGroup("填空题", paper.fill);
+  document.getElementById("sheetBody").innerHTML = sHtml;
+}
+
+function computeStats(paper, pState) {
+  const byType = {
+    single: { right: 0, total: paper.single.length },
+    multi: { right: 0, total: paper.multi.length },
+    fill: { right: 0, total: paper.fill.length }
+  };
+  const byTopic = {};
+  EXAM_DATA.topics.forEach(t => { byTopic[t.id] = { id: t.id, short: t.short, right: 0, total: 0 }; });
+  let right = 0, total = 0;
+  const wrongUids = [];
+  ["single", "multi", "fill"].forEach(type => {
+    paper[type].forEach(it => {
+      total++;
+      const ov = Object.prototype.hasOwnProperty.call(pState.overrides, it.uid) ? pState.overrides[it.uid] : null;
+      const j = judgeItem(it, pState.answers[it.uid], ov);
+      byTopic[it.topic_id].total++;
+      if (j.correct) { right++; byType[type].right++; byTopic[it.topic_id].right++; }
+      else wrongUids.push(it.uid);
+    });
+  });
+  return { right, total, byType, byTopic, wrongUids };
+}
+
+function renderResultPanel(paper, pState) {
+  const panel = document.getElementById("resultPanel");
+  if (!pState.submitted) { panel.classList.remove("show"); return; }
+  panel.classList.add("show");
+
+  const stats = computeStats(paper, pState);
+  const pct = stats.total ? Math.round((stats.right / stats.total) * 100) : 0;
+  document.getElementById("resultPaperTitle").textContent = `${paper.label} · 测评报告（用时 ${formatTime(pState.elapsedSec || 0)}）`;
+  const scoreEl = document.getElementById("scoreNum");
+  scoreEl.textContent = stats.right;
+  scoreEl.className = "score-num " + (pct >= 80 ? "pass" : pct >= 60 ? "mid" : "low");
+  document.getElementById("scoreTotal").textContent = `/ ${stats.total} 分（${pct}%）`;
+
+  const tagEl = document.getElementById("scoreTag");
+  if (pct >= 80) { tagEl.textContent = "合格达标"; tagEl.className = "score-tag pass"; }
+  else if (pct >= 60) { tagEl.textContent = "良好待固"; tagEl.className = "score-tag mid"; }
+  else { tagEl.textContent = "重点补漏"; tagEl.className = "score-tag low"; }
+
+  document.getElementById("scoreBreakdown").innerHTML = `
+    <div class="mini-stat"><div class="lbl">单选题</div><div class="val">${stats.byType.single.right}/${stats.byType.single.total}</div></div>
+    <div class="mini-stat"><div class="lbl">多选题</div><div class="val">${stats.byType.multi.right}/${stats.byType.multi.total}</div></div>
+    <div class="mini-stat"><div class="lbl">填空题</div><div class="val">${stats.byType.fill.right}/${stats.byType.fill.total}</div></div>
+    <div class="mini-stat"><div class="lbl">错题数</div><div class="val" style="color:#dc2626;">${stats.total - stats.right}</div></div>
+  `;
+
+  const topicRows = Object.values(stats.byTopic).filter(x => x.total > 0).sort((a, b) => (a.right / a.total) - (b.right / b.total));
+  if (selectedTopicForRhyme === null && topicRows.length > 0) {
+    const weak = topicRows.find(t => t.right < t.total);
+    selectedTopicForRhyme = weak ? weak.id : topicRows[0].id;
+  }
+  document.getElementById("topicGrid").innerHTML = topicRows.map(tr => {
+    const acc = Math.round((tr.right / tr.total) * 100);
+    const barColor = acc >= 80 ? "#16a34a" : acc >= 60 ? "#d97706" : "#dc2626";
+    return `<div class="topic-bar-card${acc < 75 ? " weak" : ""}" data-action="show-rhyme" data-topic="${tr.id}">
+      <div class="topic-bar-top"><span>${escapeHtml(tr.short)}</span><span style="color:${barColor};">${tr.right}/${tr.total}（${acc}%）</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${acc}%;background:${barColor};"></div></div>
+    </div>`;
+  }).join("");
+
+  const t = TOPIC_MAP[selectedTopicForRhyme];
+  document.getElementById("rhymeArea").innerHTML = t ? `
+    <div class="rhyme-card">
+      <h4>★ ${escapeHtml(t.name)} —— 【${escapeHtml(t.rhyme_title)}】</h4>
+      <ol class="rhyme-lines">${t.rhyme_lines.map(l => `<li>${escapeHtml(l)}</li>`).join("")}</ol>
+      <div class="rhyme-decode">重点解码：${escapeHtml(t.decode)}</div>
+    </div>` : "";
+}
+
+function renderAll() {
+  applyDeviceClass();
+  updateWrongBadge();
+  document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.mode === currentMode));
+  if (currentMode === "drill") renderDrillMode();
+  else renderExamOrWrongMode();
+  renderMobileBottomBar();
+}
+
+function isWeChatBrowser() {
+  return /MicroMessenger/i.test(navigator.userAgent || "");
+}
+
+function closeUiModal() {
+  document.getElementById("uiModalMask").classList.remove("show");
+}
+
+function uiAlert(message, title = "提示") {
+  document.getElementById("uiModalTitle").textContent = title;
+  document.getElementById("uiModalBody").textContent = message;
+  const ftr = document.getElementById("uiModalFooter");
+  ftr.innerHTML = `<button class="btn btn-primary" id="uiModalOkBtn">知道了</button>`;
+  document.getElementById("uiModalMask").classList.add("show");
+  document.getElementById("uiModalOkBtn").onclick = closeUiModal;
+}
+
+function uiConfirm(message, onOk, title = "请确认") {
+  document.getElementById("uiModalTitle").textContent = title;
+  document.getElementById("uiModalBody").textContent = message;
+  const ftr = document.getElementById("uiModalFooter");
+  ftr.innerHTML = `<button class="btn btn-outline" id="uiModalCancelBtn">取消</button><button class="btn btn-primary" id="uiModalOkBtn">确定</button>`;
+  document.getElementById("uiModalMask").classList.add("show");
+  document.getElementById("uiModalCancelBtn").onclick = closeUiModal;
+  document.getElementById("uiModalOkBtn").onclick = () => {
+    closeUiModal();
+    if (typeof onOk === "function") onOk();
+  };
+}
+
+function uiCopyModal(title, content) {
+  document.getElementById("uiModalTitle").textContent = title;
+  document.getElementById("uiModalBody").innerHTML =
+    `<div style="font-size:12.8px;color:#64748b;">微信/手机浏览器限制直接下载文件，点击下方按钮即可一键复制全部错题与解析（也可长按文本框全选复制）：</div>` +
+    `<textarea class="ui-modal-textarea" id="uiCopyTextarea" readonly></textarea>` +
+    `<div id="uiCopyTip" style="font-size:12px;color:#059669;margin-top:5px;min-height:16px;"></div>`;
+  document.getElementById("uiCopyTextarea").value = content;
+  const ftr = document.getElementById("uiModalFooter");
+  ftr.innerHTML = `<button class="btn btn-outline" id="uiCopyCloseBtn">关闭</button><button class="btn btn-submit" id="uiCopyDoBtn">一键复制全部</button>`;
+  document.getElementById("uiModalMask").classList.add("show");
+  document.getElementById("uiCopyCloseBtn").onclick = closeUiModal;
+  document.getElementById("uiCopyDoBtn").onclick = () => {
+    const ta = document.getElementById("uiCopyTextarea");
+    const tip = document.getElementById("uiCopyTip");
+    const fallbackCopy = () => {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      tip.textContent = ok ? "✓ 已复制到剪贴板，可直接粘贴发给微信收藏或备忘录！" : "请长按上方文本框，点“全选 → 复制”。";
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(() => {
+        tip.textContent = "✓ 已复制到剪贴板，可直接粘贴发给微信收藏或备忘录！";
+      }).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  };
+}
+
+function finalizeSubmitPaper(paper, pState) {
+  pState.submitted = true;
+  const stats = computeStats(paper, pState);
+  selectedTopicForRhyme = null;
+  if (currentMode === "exam") {
+    stats.wrongUids.forEach(addToWrongBook);
+    state.history.unshift({
+      time: new Date().toLocaleString("zh-CN", { hour12: false }),
+      score: stats.right,
+      total: stats.total,
+      elapsed: formatTime(pState.elapsedSec || 0),
+      detail: `单${stats.byType.single.right}/${stats.byType.single.total} 多${stats.byType.multi.right}/${stats.byType.multi.total} 填${stats.byType.fill.right}/${stats.byType.fill.total}`
+    });
+    if (state.history.length > 30) state.history = state.history.slice(0, 30);
+  }
+  saveState();
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function submitPaper() {
+  const paper = getActivePaperItems();
+  const pState = activePaperState();
+  const allItems = paper.single.concat(paper.multi, paper.fill);
+  if (!allItems.length) return;
+  const unanswered = allItems.filter(it => !isAnsweredVal(it, pState.answers[it.uid])).length;
+  if (unanswered > 0) {
+    uiConfirm(`还有 ${unanswered} 题未作答，确定现在交卷吗？`, () => finalizeSubmitPaper(paper, pState), "确认交卷");
+    return;
+  }
+  finalizeSubmitPaper(paper, pState);
+}
+
+function newRandomExam() {
+  state.exam = defaultPaperState(true);
+  currentMode = "exam";
+  currentFilter = "all";
+  selectedTopicForRhyme = null;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+  saveState();
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function exportWrongTxt() {
+  const paper = getActivePaperItems();
+  const pState = activePaperState();
+  const lines = [`=== ${paper.label} 错题与解析汇总（${new Date().toLocaleString("zh-CN", { hour12: false })}） ===`, ""];
+  let count = 0;
+  [["single", "单选题"], ["multi", "多选题"], ["fill", "填空题"]].forEach(([type, label]) => {
+    paper[type].forEach((it, idx) => {
+      const ov = Object.prototype.hasOwnProperty.call(pState.overrides, it.uid) ? pState.overrides[it.uid] : null;
+      const j = judgeItem(it, pState.answers[it.uid], ov);
+      if (j.correct) return;
+      count++;
+      lines.push(`[${count}] ${label}第${idx + 1}题（${TOPIC_MAP[it.topic_id].short}）`);
+      if (type === "fill") lines.push("题干：" + it.segments.map(([k, v]) => k === "t" ? v : "（____）").join(""));
+      else {
+        lines.push("题干：" + it.stem);
+        lines.push("选项：" + it.options.map(([k, v]) => `${k}、${v}`).join("  "));
+      }
+      lines.push(`你的答案：${j.userDisplay}  ｜  标准答案：${j.stdDisplay}`);
+      lines.push(`解析：${it.explain}`);
+      lines.push("");
+    });
+  });
+  if (!count) { uiAlert("当前没有错题可导出！"); return; }
+  const textOut = lines.join("\n");
+  if (isWeChatBrowser() || isMobileView()) {
+    uiCopyModal(`错题与解析汇总（共 ${count} 题）`, textOut);
+    return;
+  }
+  const blob = new Blob(["\ufeff" + textOut], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `煤矿机电_错题与解析.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ========== 事件绑定 ========== */
+document.getElementById("modeTabs").addEventListener("click", e => {
+  const btn = e.target.closest(".tab-btn");
+  if (!btn) return;
+  currentMode = btn.dataset.mode;
+  currentFilter = "all";
+  selectedTopicForRhyme = null;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+document.getElementById("newRandomBtn").addEventListener("click", () => {
+  uiConfirm("确定从题库重新随机生成一套新试卷（50单选+25多选+25填空）吗？", newRandomExam, "换一套新卷");
+});
+document.getElementById("resultNewExamBtn").addEventListener("click", () => {
+  uiConfirm("确定重新随机生成一套新试卷吗？", newRandomExam, "换一套新卷");
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  uiConfirm("确定清空当前作答记录重新作答吗？", () => {
+    const pState = activePaperState();
+    const keepUids = pState.customUids;
+    if (currentMode === "exam") { state.exam = defaultPaperState(false); state.exam.customUids = keepUids; }
+    else state.wrongSession = defaultPaperState(false);
+    currentFilter = "all";
+    selectedTopicForRhyme = null;
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+    saveState();
+    renderAll();
+  }, "清空重答");
+});
+
+document.getElementById("submitBtn").addEventListener("click", submitPaper);
+document.getElementById("submitBtnBottom").addEventListener("click", submitPaper);
+
+document.getElementById("filterWrongBtn").addEventListener("click", () => {
+  currentFilter = "wrong";
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "wrong"));
+  renderAll();
+});
+
+document.getElementById("practiceWrongBtn").addEventListener("click", () => {
+  currentMode = "wrong_book";
+  state.wrongSession = defaultPaperState(false);
+  currentFilter = "all";
+  saveState();
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+document.getElementById("exportWrongBtn").addEventListener("click", exportWrongTxt);
+
+document.getElementById("toggleHistoryBtn").addEventListener("click", () => {
+  const box = document.getElementById("historyBox");
+  box.classList.toggle("show");
+  if (!box.classList.contains("show")) return;
+  if (!state.history.length) {
+    box.innerHTML = `<div style="font-size:12.5px;color:#64748b;">暂无历史成绩记录。</div>`;
+    return;
+  }
+  box.innerHTML = `<table class="history-table">
+    <thead><tr><th>交卷时间</th><th>得分</th><th>分项</th><th>用时</th></tr></thead>
+    <tbody>${state.history.map(h => `<tr><td>${escapeHtml(h.time)}</td><td><b>${h.score}/${h.total}</b></td><td>${escapeHtml(h.detail)}</td><td>${escapeHtml(h.elapsed)}</td></tr>`).join("")}</tbody>
+  </table>`;
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderAll();
+  });
+});
+
+document.getElementById("sheetBody").addEventListener("click", e => {
+  const dot = e.target.closest(".sheet-dot");
+  if (!dot) return;
+  const uid = dot.dataset.jump;
+  const el = document.getElementById("card_" + uid);
+  if (el && el.classList.contains("hidden")) {
+    currentFilter = "all";
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+    renderAll();
+  }
+  const target = document.getElementById("card_" + uid);
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+  closeSheetDrawer();
+});
+
+// 手机端设备切换与抽屉/底栏事件
+document.getElementById("deviceToggleBtn").addEventListener("click", () => {
+  const order = ["auto", "mobile", "desktop"];
+  const curIdx = order.indexOf(state.devicePref || "auto");
+  state.devicePref = order[(curIdx + 1) % order.length];
+  saveState();
+  applyDeviceClass();
+  renderAll();
+});
+document.getElementById("sheetBackdrop").addEventListener("click", closeSheetDrawer);
+document.getElementById("sheetCloseBtn").addEventListener("click", closeSheetDrawer);
+document.getElementById("mobileBottomBar").addEventListener("click", e => {
+  if (e.target.closest("#mbSheetOpenBtn")) { openSheetDrawer(); return; }
+  if (e.target.closest("#mbNewBtn")) {
+    uiConfirm("确定从题库重新随机生成一套新试卷（50单选+25多选+25填空）吗？", newRandomExam, "换一套新卷");
+    return;
+  }
+  if (e.target.closest("#mbSubmitBtn")) { submitPaper(); return; }
+  if (e.target.closest("#mbFilterWrongBtn")) {
+    currentFilter = "wrong";
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "wrong"));
+    renderAll();
+    return;
+  }
+  if (e.target.closest("#mbTopReportBtn")) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+});
+
+// 手机端随机单题练习：左滑切下一题
+let touchStartX = 0, touchStartY = 0;
+document.getElementById("contentContainer").addEventListener("touchstart", e => {
+  if (currentMode !== "drill" || !isMobileView()) return;
+  const t = e.changedTouches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+}, { passive: true });
+document.getElementById("contentContainer").addEventListener("touchend", e => {
+  if (currentMode !== "drill" || !isMobileView()) return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+  if (dx < -75 && Math.abs(dy) < 40) {
+    pickNextDrillQuestion(true);
+    renderAll();
+  }
+}, { passive: true });
+
+window.addEventListener("resize", () => {
+  if ((state.devicePref || "auto") === "auto") {
+    const prevMobile = document.body.classList.contains("device-mobile");
+    applyDeviceClass();
+    if (prevMobile !== isMobileView()) renderMobileBottomBar();
+  }
+});
+
+document.addEventListener("click", e => {
+  const jumpBtn = e.target.closest("[data-mode-jump]");
+  if (jumpBtn) {
+    currentMode = jumpBtn.dataset.modeJump;
+    renderAll();
+    return;
+  }
+  const actEl = e.target.closest("[data-action]");
+  if (!actEl) return;
+  const action = actEl.dataset.action;
+
+  /* --- 单题随机练习 --- */
+  if (action === "drill-pick") {
+    if (state.drill.checked) return;
+    const it = ITEM_MAP[state.drill.currentUid];
+    const letter = actEl.dataset.letter;
+    if (it.type === "single") {
+      state.drill.answer = letter;
+      finalizeDrillJudgment();
+    } else {
+      const cur = new Set((state.drill.answer || "").split("").filter(Boolean));
+      if (cur.has(letter)) cur.delete(letter); else cur.add(letter);
+      state.drill.answer = Array.from(cur).sort().join("");
+      saveState();
+      renderDrillMode();
+    }
+    return;
+  }
+  if (action === "drill-submit") {
+    finalizeDrillJudgment();
+    return;
+  }
+  if (action === "drill-next") {
+    pickNextDrillQuestion(true);
+    renderAll();
+    return;
+  }
+  if (action === "drill-override") {
+    const it = ITEM_MAP[state.drill.currentUid];
+    const prev = judgeItem(it, state.drill.answer, state.drill.override).correct;
+    const nextVal = actEl.dataset.val === "true";
+    if (prev !== nextVal) {
+      state.drill.right += nextVal ? 1 : -1;
+      if (!nextVal) addToWrongBook(it.uid);
+    }
+    state.drill.override = nextVal;
+    saveState();
+    renderAll();
+    return;
+  }
+  if (action === "drill-reset-stats") {
+    state.drill.done = 0;
+    state.drill.right = 0;
+    saveState();
+    renderDrillMode();
+    return;
+  }
+
+  /* --- 考试 / 错题本 --- */
+  const pState = activePaperState();
+  if (action === "pick") {
+    if (pState.submitted) return;
+    const uid = actEl.dataset.uid;
+    const type = actEl.dataset.type;
+    const letter = actEl.dataset.letter;
+    if (type === "single") pState.answers[uid] = letter;
+    else {
+      const cur = new Set((pState.answers[uid] || "").split("").filter(Boolean));
+      if (cur.has(letter)) cur.delete(letter); else cur.add(letter);
+      pState.answers[uid] = Array.from(cur).sort().join("");
+    }
+    saveState();
+    const card = document.getElementById("card_" + uid);
+    if (card) {
+      const picked = String(pState.answers[uid] || "");
+      card.classList.toggle("answered", picked.length > 0);
+      card.querySelectorAll(".opt-item").forEach(opt => opt.classList.toggle("selected", picked.includes(opt.dataset.letter)));
+    }
+    renderProgressAndSheet(getActivePaperItems(), pState);
+    renderMobileBottomBar();
+  } else if (action === "override") {
+    const uid = actEl.dataset.uid;
+    const val = actEl.dataset.val === "true";
+    pState.overrides[uid] = val;
+    if (!val) addToWrongBook(uid);
+    saveState();
+    renderAll();
+  } else if (action === "toggle-exp") {
+    const uid = actEl.dataset.uid;
+    if (!pState.expandedExplain) pState.expandedExplain = {};
+    pState.expandedExplain[uid] = !pState.expandedExplain[uid];
+    saveState();
+    renderAll();
+  } else if (action === "show-rhyme") {
+    selectedTopicForRhyme = Number(actEl.dataset.topic);
+    renderResultPanel(getActivePaperItems(), pState);
+    document.getElementById("rhymeArea").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else if (action === "remove-wrong") {
+    const uid = actEl.dataset.uid;
+    state.wrongBook = state.wrongBook.filter(x => x !== uid);
+    saveState();
+    renderAll();
+  }
+});
+
+document.getElementById("contentContainer").addEventListener("input", e => {
+  const drillInp = e.target.closest("[data-drill-blank]");
+  if (drillInp) {
+    const bIdx = Number(drillInp.dataset.drillBlank);
+    if (!Array.isArray(state.drill.answer)) state.drill.answer = [];
+    state.drill.answer[bIdx] = drillInp.value;
+    saveState();
+    return;
+  }
+  const inp = e.target.closest(".blank-input[data-uid]");
+  if (!inp) return;
+  const uid = inp.dataset.uid;
+  const bIdx = Number(inp.dataset.blank);
+  const pState = activePaperState();
+  if (!Array.isArray(pState.answers[uid])) pState.answers[uid] = [];
+  pState.answers[uid][bIdx] = inp.value;
+  saveState();
+  const card = document.getElementById("card_" + uid);
+  if (card) card.classList.toggle("answered", isAnsweredVal(ITEM_MAP[uid], pState.answers[uid]));
+  renderProgressAndSheet(getActivePaperItems(), pState);
+  renderMobileBottomBar();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (currentMode === "drill") {
+    if (e.target.tagName === "SELECT" || e.target.tagName === "BUTTON") return;
+    e.preventDefault();
+    if (state.drill.checked) {
+      pickNextDrillQuestion(true);
+      renderAll();
+    } else {
+      const it = ITEM_MAP[state.drill.currentUid];
+      if (!it) return;
+      if (it.type === "fill") {
+        const inputs = Array.from(document.querySelectorAll("[data-drill-blank]:not(:disabled)"));
+        const i = inputs.indexOf(e.target);
+        if (i >= 0 && i < inputs.length - 1) { inputs[i + 1].focus(); return; }
+      }
+      if (it.type !== "single") finalizeDrillJudgment();
+    }
+    return;
+  }
+  const inp = e.target.closest(".blank-input[data-uid]");
+  if (!inp) return;
+  e.preventDefault();
+  const inputs = Array.from(document.querySelectorAll(".blank-input[data-uid]:not(:disabled)"));
+  const i = inputs.indexOf(inp);
+  if (i >= 0 && i < inputs.length - 1) inputs[i + 1].focus();
+});
+
+renderAll();
+startTimer();
+</script>
+</body>
+</html>
