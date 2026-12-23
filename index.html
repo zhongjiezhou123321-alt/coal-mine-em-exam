@@ -873,6 +873,22 @@ function defaultPaperState(withRandomUids = false) {
   };
 }
 
+function defaultDrillState(typeFilter = "all", topicFilter = 0) {
+  return {
+    typeFilter,
+    topicFilter,
+    filterKey: "",
+    queue: [],
+    cursor: 0,
+    done: 0,
+    right: 0,
+    roundWrongUids: [],
+    answer: null,
+    checked: false,
+    override: null
+  };
+}
+
 function loadState() {
   let wrongBook = [];
   let history = [];
@@ -880,23 +896,18 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const p = JSON.parse(raw);
+      const oldDrill = p.drill || {};
+      const validQueue = Array.isArray(oldDrill.queue) && oldDrill.queue.every(id => ITEM_MAP[id]);
+      const drill = validQueue
+        ? Object.assign(defaultDrillState(oldDrill.typeFilter || "all", Number(oldDrill.topicFilter || 0)), oldDrill)
+        : defaultDrillState(oldDrill.typeFilter || "all", Number(oldDrill.topicFilter || 0));
       return {
         devicePref: p.devicePref || "auto",
         exam: p.exam || defaultPaperState(true),
         wrongSession: p.wrongSession || defaultPaperState(false),
         wrongBook: Array.isArray(p.wrongBook) ? p.wrongBook.filter(id => ITEM_MAP[id]) : [],
         history: Array.isArray(p.history) ? p.history : [],
-        drill: Object.assign({
-          typeFilter: "all",
-          topicFilter: 0,
-          done: 0,
-          right: 0,
-          currentUid: null,
-          answer: null,
-          checked: false,
-          override: null,
-          recentUids: []
-        }, p.drill || {})
+        drill
       };
     }
     // 兼容迁移旧版错题本与历史记录
@@ -913,17 +924,7 @@ function loadState() {
     wrongSession: defaultPaperState(false),
     wrongBook,
     history,
-    drill: {
-      typeFilter: "all",
-      topicFilter: 0,
-      done: 0,
-      right: 0,
-      currentUid: null,
-      answer: null,
-      checked: false,
-      override: null,
-      recentUids: []
-    }
+    drill: defaultDrillState("all", 0)
   };
 }
 
@@ -978,17 +979,24 @@ function renderMobileBottomBar() {
   const bar = document.getElementById("mobileBottomBar");
   if (!bar) return;
   if (currentMode === "drill") {
-    const it = state.drill.currentUid ? ITEM_MAP[state.drill.currentUid] : null;
+    const qLen = (state.drill.queue || []).length;
+    if (!qLen) { bar.innerHTML = ""; return; }
+    if (state.drill.cursor >= qLen) {
+      bar.innerHTML = `<button class="mb-btn-main" style="background:#0f4c81;color:#fff;" data-action="drill-new-round">开始新一轮随机洗牌</button>`;
+      return;
+    }
+    const it = getCurrentDrillItem();
     if (!it) { bar.innerHTML = ""; return; }
     if (!state.drill.checked) {
       bar.innerHTML = `
-        <button class="mb-btn-sub" data-action="drill-next">跳过/换题</button>
+        <button class="mb-btn-sub" data-action="drill-next">跳过放最后</button>
         ${it.type === "single"
-          ? `<span style="flex:1;text-align:center;font-size:13px;color:#64748b;">点击选项即判分 · 左滑换题</span>`
+          ? `<span style="flex:1;text-align:center;font-size:13px;color:#64748b;">第 ${state.drill.cursor + 1}/${qLen} 题 · 点击即判分</span>`
           : `<button class="mb-btn-main" style="background:#16a34a;color:#fff;" data-action="drill-submit">提交本题</button>`
         }`;
     } else {
-      bar.innerHTML = `<button class="mb-btn-main" style="background:#0f4c81;color:#fff;" data-action="drill-next">下一题（随机抽取） →</button>`;
+      const nextLbl = (state.drill.cursor + 1 >= qLen) ? "查看本轮总结 →" : `下一题（${state.drill.cursor + 2}/${qLen}） →`;
+      bar.innerHTML = `<button class="mb-btn-main" style="background:#0f4c81;color:#fff;" data-action="drill-next">${nextLbl}</button>`;
     }
     return;
   }
@@ -1173,7 +1181,11 @@ function renderExplainBox(item, isCorrect) {
     </div>`;
 }
 
-/* ========== 随机单题练习逻辑 ========== */
+/* ========== 随机单题练习逻辑（整轮无放回随机洗牌） ========== */
+function getDrillFilterKey() {
+  return `${state.drill.typeFilter}_${Number(state.drill.topicFilter || 0)}`;
+}
+
 function getDrillCandidateUids() {
   const tf = state.drill.typeFilter;
   const top = Number(state.drill.topicFilter || 0);
@@ -1185,40 +1197,67 @@ function getDrillCandidateUids() {
   });
 }
 
-function pickNextDrillQuestion(forceNew = true) {
+function getCurrentDrillItem() {
+  const q = state.drill.queue || [];
+  if (state.drill.cursor < 0 || state.drill.cursor >= q.length) return null;
+  return ITEM_MAP[q[state.drill.cursor]] || null;
+}
+
+function initDrillRound() {
   const candidates = getDrillCandidateUids();
-  if (!candidates.length) {
-    state.drill.currentUid = null;
-    saveState();
-    return;
-  }
-  if (!forceNew && state.drill.currentUid && candidates.includes(state.drill.currentUid)) {
-    return;
-  }
-  const recentSet = new Set(state.drill.recentUids || []);
-  let fresh = candidates.filter(uid => !recentSet.has(uid));
-  if (!fresh.length) {
-    state.drill.recentUids = [];
-    fresh = candidates.filter(uid => uid !== state.drill.currentUid);
-    if (!fresh.length) fresh = candidates;
-  }
-  const chosen = fresh[Math.floor(Math.random() * fresh.length)];
-  state.drill.currentUid = chosen;
-  state.drill.answer = ITEM_MAP[chosen].type === "fill" ? [] : "";
+  state.drill.filterKey = getDrillFilterKey();
+  state.drill.queue = shuffle(candidates);
+  state.drill.cursor = 0;
+  state.drill.done = 0;
+  state.drill.right = 0;
+  state.drill.roundWrongUids = [];
   state.drill.checked = false;
   state.drill.override = null;
-  state.drill.recentUids = (state.drill.recentUids || []).concat([chosen]).slice(-Math.min(40, Math.floor(candidates.length * 0.6)));
+  const first = getCurrentDrillItem();
+  state.drill.answer = first && first.type === "fill" ? [] : "";
+  saveState();
+}
+
+function ensureDrillReady() {
+  const key = getDrillFilterKey();
+  const q = state.drill.queue;
+  const valid = Array.isArray(q) && state.drill.filterKey === key && q.every(id => ITEM_MAP[id]);
+  if (!valid || (q.length === 0 && getDrillCandidateUids().length > 0)) {
+    initDrillRound();
+  }
+}
+
+function advanceDrillNext() {
+  ensureDrillReady();
+  const q = state.drill.queue;
+  if (!q.length || state.drill.cursor >= q.length) return;
+  if (state.drill.checked) {
+    state.drill.cursor++;
+  } else if (state.drill.cursor < q.length - 1) {
+    // 跳过未作答题：移到本轮队尾，保证整轮不漏题、不重复
+    const [skipped] = q.splice(state.drill.cursor, 1);
+    q.push(skipped);
+  }
+  state.drill.checked = false;
+  state.drill.override = null;
+  const nextIt = getCurrentDrillItem();
+  state.drill.answer = nextIt && nextIt.type === "fill" ? [] : "";
   saveState();
 }
 
 function finalizeDrillJudgment() {
-  const it = ITEM_MAP[state.drill.currentUid];
+  const it = getCurrentDrillItem();
   if (!it || state.drill.checked) return;
   const j = judgeItem(it, state.drill.answer, null);
   state.drill.checked = true;
   state.drill.done++;
-  if (j.correct) state.drill.right++;
-  else addToWrongBook(it.uid);
+  if (!Array.isArray(state.drill.roundWrongUids)) state.drill.roundWrongUids = [];
+  if (j.correct) {
+    state.drill.right++;
+  } else {
+    if (!state.drill.roundWrongUids.includes(it.uid)) state.drill.roundWrongUids.push(it.uid);
+    addToWrongBook(it.uid);
+  }
   saveState();
   renderAll();
 }
@@ -1234,8 +1273,8 @@ function renderDrillMode() {
   document.getElementById("resetBtn").style.display = "none";
   document.getElementById("submitBtn").style.display = "none";
 
-  pickNextDrillQuestion(false);
-  const candidates = getDrillCandidateUids();
+  ensureDrillReady();
+  const total = (state.drill.queue || []).length;
   const acc = state.drill.done ? Math.round((state.drill.right / state.drill.done) * 100) : 0;
 
   let html = `
@@ -1253,26 +1292,44 @@ function renderDrillMode() {
             <option value="0" ${Number(state.drill.topicFilter) === 0 ? "selected" : ""}>全部六大专题</option>
             ${EXAM_DATA.topics.map(t => `<option value="${t.id}" ${Number(state.drill.topicFilter) === t.id ? "selected" : ""}>${escapeHtml(t.short)}</option>`).join("")}
           </select>
-          <span style="font-size:12px;color:#64748b;">池内 ${candidates.length} 题</span>
         </div>
         <div class="drill-stats">
-          <span>已练 <b>${state.drill.done}</b> 题</span>
+          <span>本轮进度：已刷 <b>${state.drill.done} / ${total}</b> 题</span>
           <span style="color:#059669;">答对 <b>${state.drill.right}</b></span>
-          <span style="color:#dc2626;">答错 <b>${state.drill.done - state.drill.right}</b></span>
+          <span style="color:#dc2626;">答错 <b>${Math.max(0, state.drill.done - state.drill.right)}</b></span>
           <span>正确率 <b>${acc}%</b></span>
-          <button class="btn btn-outline btn-sm" data-action="drill-reset-stats">清零统计</button>
+          <button class="btn btn-outline btn-sm" data-action="drill-reset-stats">重新洗牌本轮</button>
         </div>
       </div>
     </div>`;
 
-  const it = state.drill.currentUid ? ITEM_MAP[state.drill.currentUid] : null;
-  if (!it) {
+  if (total === 0) {
     html += `<div class="card empty-state"><h3>当前筛选条件下没有题目</h3><p>请换一个题型或专题试试。</p></div>`;
     document.getElementById("contentContainer").innerHTML = html;
     bindDrillSelects();
     return;
   }
 
+  // 本轮全部刷完：展示完成总结
+  if (state.drill.cursor >= total) {
+    const wrongCount = Math.max(0, state.drill.done - state.drill.right);
+    html += `
+      <div class="card empty-state" style="border-top:4px solid #16a34a;">
+        <h3>🎉 本轮全部 ${total} 题已刷完！</h3>
+        <p style="font-size:15px;color:#1f2937;margin:10px 0 18px;">
+          本轮共答对 <b style="color:#059669;">${state.drill.right}</b> 题，答错 <b style="color:#dc2626;">${wrongCount}</b> 题，正确率 <b style="color:#0f4c81;">${acc}%</b>（所有错题已自动加入错题本）。
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" data-action="drill-new-round">开始新一轮随机洗牌</button>
+          <button class="btn btn-outline" data-mode-jump="wrong_book">进入错题本重练（${state.wrongBook.length}题）</button>
+        </div>
+      </div>`;
+    document.getElementById("contentContainer").innerHTML = html;
+    bindDrillSelects();
+    return;
+  }
+
+  const it = getCurrentDrillItem();
   const typeLabel = it.type === "single" ? "单选题" : it.type === "multi" ? "多选题" : "填空题";
   const tName = TOPIC_MAP[it.topic_id] ? TOPIC_MAP[it.topic_id].name : "";
   const checked = state.drill.checked;
@@ -1285,7 +1342,7 @@ function renderDrillMode() {
       <span class="type-badge ${it.type}">${typeLabel}</span>
       <span class="q-topic-pill" style="margin-left:8px;">${escapeHtml(tName)}</span>
     </div>
-    <span style="font-size:12px;color:#64748b;">原题库 #${it.orig_id}</span>
+    <span style="font-size:12px;color:#64748b;">第 ${state.drill.cursor + 1} / ${total} 题 · 原题库 #${it.orig_id}</span>
   </div>`;
 
   if (it.type === "single" || it.type === "multi") {
@@ -1328,12 +1385,13 @@ function renderDrillMode() {
   html += `<div class="drill-actions${checked ? " show-post" : ""}">`;
   if (!checked) {
     if (it.type === "single") {
-      html += `<span style="font-size:12.5px;color:#64748b;">提示：点击任意选项立即判分</span>`;
+      html += `<span style="font-size:12.5px;color:#64748b;">提示：本轮无重复随机洗牌，点击任意选项立即判分</span>`;
     } else {
       html += `<button class="btn btn-submit" data-action="drill-submit">提交本题（Enter）</button>`;
     }
-    html += `<button class="btn btn-outline" data-action="drill-next">跳过 / 换一题</button>`;
+    html += `<button class="btn btn-outline" data-action="drill-next">跳过放队尾</button>`;
   } else {
+    const nextTxt = (state.drill.cursor + 1 >= total) ? "查看本轮总结（Enter） →" : `下一题（${state.drill.cursor + 2}/${total} · Enter） →`;
     html += `<span style="font-weight:700;color:${judged.correct ? "#059669" : "#dc2626"};">
       ${judged.correct ? "✓ 回答正确！" : `✗ 回答错误！（你的答案：${escapeHtml(judged.userDisplay)} ｜ 标准答案：${escapeHtml(judged.stdDisplay)}）`}
     </span>`;
@@ -1341,7 +1399,7 @@ function renderDrillMode() {
       html += `<button class="btn btn-outline btn-sm" data-action="drill-override" data-val="true">${judged.correct ? "✓ 已判对" : "改判为对"}</button>`;
       html += `<button class="btn btn-outline btn-sm" data-action="drill-override" data-val="false">${!judged.correct ? "✗ 已判错" : "改判为错"}</button>`;
     }
-    html += `<button class="btn btn-primary" data-action="drill-next" style="margin-left:auto;">下一题（随机抽取 · Enter） →</button>`;
+    html += `<button class="btn btn-primary" data-action="drill-next" style="margin-left:auto;">${nextTxt}</button>`;
   }
   html += `</div>`;
 
@@ -1364,12 +1422,12 @@ function bindDrillSelects() {
   const ps = document.getElementById("drillTopicSelect");
   if (ts) ts.addEventListener("change", () => {
     state.drill.typeFilter = ts.value;
-    pickNextDrillQuestion(true);
+    initDrillRound();
     renderAll();
   });
   if (ps) ps.addEventListener("change", () => {
     state.drill.topicFilter = Number(ps.value);
-    pickNextDrillQuestion(true);
+    initDrillRound();
     renderAll();
   });
 }
@@ -1875,8 +1933,10 @@ document.getElementById("contentContainer").addEventListener("touchend", e => {
   const dx = t.clientX - touchStartX;
   const dy = t.clientY - touchStartY;
   if (dx < -75 && Math.abs(dy) < 40) {
-    pickNextDrillQuestion(true);
-    renderAll();
+    if (state.drill.cursor < (state.drill.queue || []).length) {
+      advanceDrillNext();
+      renderAll();
+    }
   }
 }, { passive: true });
 
@@ -1902,7 +1962,8 @@ document.addEventListener("click", e => {
   /* --- 单题随机练习 --- */
   if (action === "drill-pick") {
     if (state.drill.checked) return;
-    const it = ITEM_MAP[state.drill.currentUid];
+    const it = getCurrentDrillItem();
+    if (!it) return;
     const letter = actEl.dataset.letter;
     if (it.type === "single") {
       state.drill.answer = letter;
@@ -1921,28 +1982,40 @@ document.addEventListener("click", e => {
     return;
   }
   if (action === "drill-next") {
-    pickNextDrillQuestion(true);
+    advanceDrillNext();
     renderAll();
     return;
   }
   if (action === "drill-override") {
-    const it = ITEM_MAP[state.drill.currentUid];
+    const it = getCurrentDrillItem();
+    if (!it) return;
     const prev = judgeItem(it, state.drill.answer, state.drill.override).correct;
     const nextVal = actEl.dataset.val === "true";
+    if (!Array.isArray(state.drill.roundWrongUids)) state.drill.roundWrongUids = [];
     if (prev !== nextVal) {
       state.drill.right += nextVal ? 1 : -1;
-      if (!nextVal) addToWrongBook(it.uid);
+      if (nextVal) {
+        state.drill.roundWrongUids = state.drill.roundWrongUids.filter(id => id !== it.uid);
+      } else {
+        if (!state.drill.roundWrongUids.includes(it.uid)) state.drill.roundWrongUids.push(it.uid);
+        addToWrongBook(it.uid);
+      }
     }
     state.drill.override = nextVal;
     saveState();
     renderAll();
     return;
   }
+  if (action === "drill-new-round") {
+    initDrillRound();
+    renderAll();
+    return;
+  }
   if (action === "drill-reset-stats") {
-    state.drill.done = 0;
-    state.drill.right = 0;
-    saveState();
-    renderDrillMode();
+    uiConfirm("确定重新随机洗牌并从第 1 题开始本轮练习吗？", () => {
+      initDrillRound();
+      renderAll();
+    }, "重新洗牌本轮");
     return;
   }
 
@@ -2022,10 +2095,10 @@ document.addEventListener("keydown", e => {
     if (e.target.tagName === "SELECT" || e.target.tagName === "BUTTON") return;
     e.preventDefault();
     if (state.drill.checked) {
-      pickNextDrillQuestion(true);
+      advanceDrillNext();
       renderAll();
     } else {
-      const it = ITEM_MAP[state.drill.currentUid];
+      const it = getCurrentDrillItem();
       if (!it) return;
       if (it.type === "fill") {
         const inputs = Array.from(document.querySelectorAll("[data-drill-blank]:not(:disabled)"));
